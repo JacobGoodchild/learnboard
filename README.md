@@ -56,6 +56,10 @@ OLLAMA_ORIGINS=https://jacobgoodchild.github.io ollama serve
 
 then pull a model (`ollama pull qwen2.5:7b`) and press **Connect** in Settings.
 
+Once the handwriting reader has been downloaded, the tutor is also told what the student has
+written with the pen (read line by line on the device), so it can check working. This can be
+turned off in **Settings → Tutor**.
+
 Adding a new brain means implementing the `TutorBrain` interface in `src/tutor/types.ts`: it
 receives what the student said, the conversation and a description of the board, and yields
 speech and board actions (write maths, draw, circle, add notes, plot, start an animation).

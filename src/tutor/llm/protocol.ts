@@ -44,7 +44,11 @@ export function describeBoard(b: BoardSummary): string {
   const studentItems = mine.map(describe).filter(Boolean).slice(-8);
   if (studentItems.length) lines.push('The student has added: ' + studentItems.join('; ') + '.');
   const ink = mine.filter((i) => i.kind === 'ink').length;
-  if (ink) lines.push(`The student has also written by hand (${ink} pen strokes); you cannot read handwriting, so ask them what they wrote if it matters.`);
+  if (b.handwriting?.length) {
+    lines.push(`The student's handwriting, read automatically line by line (it may contain reading mistakes): ${b.handwriting.map((t, i) => `(${i + 1}) $${t}$`).join(' ')}.`);
+  } else if (ink) {
+    lines.push(`The student has also written by hand (${ink} pen strokes); you cannot read handwriting, so ask them what they wrote if it matters.`);
+  }
   if (!b.items.length) lines.push('The board is empty.');
   return lines.join(' ');
 }

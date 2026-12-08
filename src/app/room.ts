@@ -54,7 +54,7 @@ import { openSettings } from './settingsDialog';
 import { openLessons, openSummary } from './lessonsDialog';
 import { brainFor } from '../tutor/brains';
 import { brainManager } from '../tutor/llm/manager';
-import { convertInkToMath } from '../handwriting/convert';
+import { convertInkToMath, readStudentWriting } from '../handwriting/convert';
 import { WhisperEngine } from '../voice/whisper';
 
 export class Room {
@@ -131,6 +131,7 @@ export class Room {
       addMessage: (m) => this.addMessage(m),
       changed: () => this.saveSoon(),
       snapshot: async () => this.board.snapshot(1, 30).toDataURL('image/png'),
+      readHandwriting: () => readStudentWriting(this.board),
     });
     this.buildChrome();
     this.bindBoard();

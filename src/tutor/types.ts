@@ -53,6 +53,8 @@ export interface BoardSummary {
   pageCount: number;
   items: BoardItemSummary[];
   view: Rect;
+  /** The student's handwriting, read automatically line by line (may contain mistakes). */
+  handwriting?: string[];
 }
 
 export interface TutorInput {

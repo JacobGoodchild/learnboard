@@ -26,6 +26,8 @@ export interface Settings {
   ollamaUrl: string;
   ollamaModel: string;
   tutorSeesBoard: boolean;
+  /** Read the student's handwriting (on this device) and tell the tutor what it says. */
+  tutorReadsInk: boolean;
   /** Move the view to whatever the tutor is writing. */
   followTutor: boolean;
 }
@@ -50,6 +52,7 @@ const DEFAULTS: Settings = {
   ollamaUrl: 'http://localhost:11434',
   ollamaModel: 'qwen2.5:7b',
   tutorSeesBoard: false,
+  tutorReadsInk: true,
   followTutor: true,
 };
 

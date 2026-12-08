@@ -45,6 +45,10 @@ export function tutorSettingsSection(el: HTMLElement, room: Room) {
       chosen = 'ollama';
       render();
     }));
+    el.append(h('label', { class: 'check', style: 'margin-top:14px' },
+      h('input', { type: 'checkbox', checked: settings.get('tutorReadsInk'), onchange: (e: Event) => settings.set('tutorReadsInk', (e.target as HTMLInputElement).checked) }),
+      h('span', null, 'Let the tutor read my handwriting',
+        h('span', { class: 'help' }, 'Your pen working is turned into maths on this device and passed to the tutor, so it can check it. Uses the handwriting reader (downloaded the first time you press “To maths”).'))));
   };
 
   const webllmBody = () => {

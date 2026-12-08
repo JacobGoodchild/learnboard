@@ -74,6 +74,19 @@ async function* check(input: TutorInput): AsyncGenerator<TutorStep> {
   const x1 = Math.max(...mine.map((m) => m.rect.x + m.rect.w));
   const y1 = Math.max(...mine.map((m) => m.rect.y + m.rect.h));
   yield { action: { type: 'highlight', target: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, style: 'circle', color: '#2f9a5a' } };
+  const read = input.board.handwriting ?? [];
+  if (read.length) {
+    const all = read.join(' ').replace(/\s+/g, '');
+    const last = read[read.length - 1];
+    yield { say: `I read your last line as $${last}$.` };
+    if (/x=2/.test(all) && /x=-6/.test(all)) {
+      yield { say: 'Both answers are right: x equals 2 and x equals minus 6. Well done!' };
+    } else {
+      yield { say: "Not quite there yet. Check your square, then square-root both sides: don't forget the plus or minus. The answers should be x equals 2 and x equals minus 6." };
+      yield { action: { type: 'write_latex', latex: '(x + 2)^2 = 16 \\Rightarrow x = 2 \\ \\text{or}\\ x = -6', color: '#2f9a5a', at: { x: x0, y: y1 + 40 } } };
+    }
+    return;
+  }
   yield {
     say: "Thanks, I can see your working here. I'm only the demo tutor, so I can't read handwriting, but a real tutor brain would check each line. The answers are x equals 2 and x equals minus 6.",
   };

@@ -2,6 +2,7 @@ import type { Board } from '../board/board';
 import { InkStroke } from '../board/objects';
 import { openMathEditor } from '../ui/mathEditor';
 import { confirmDialog, toast } from '../ui/overlays';
+import { groupIntoLines } from './lines';
 
 /**
  * Handwriting → LaTeX.
@@ -136,4 +137,65 @@ export async function convertInkToMath(board: Board) {
     console.error(e);
     toast('Sorry, the handwriting could not be read.');
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Reading the student's working for the tutor                         */
+/* ------------------------------------------------------------------ */
+
+let quietLoad: Promise<MathRecognizer | null> | null = null;
+
+/** The reader, if it is already downloaded (never starts a download or asks anything). */
+async function readerIfAvailable(): Promise<MathRecognizer | null> {
+  if (recognizer) return recognizer;
+  quietLoad ??= (async () => {
+    const { loadMfr, isMfrCached } = await import('./mfr');
+    if (!(await isMfrCached())) return null;
+    recognizer = await loadMfr();
+    return recognizer;
+  })().catch(() => null);
+  const r = await quietLoad;
+  if (!r) quietLoad = null; // try again later, e.g. after the user downloads it
+  return r;
+}
+
+const strokeIds = new WeakMap<InkStroke, number>();
+let nextStrokeId = 1;
+const readCache = new Map<string, string>();
+
+/**
+ * Read the student's handwriting on the current page, line by line, for the tutor. Returns []
+ * if the reader isn't downloaded. Lines already read are remembered, so this is quick.
+ */
+export async function readStudentWriting(board: Board, maxLines = 8): Promise<string[]> {
+  const strokes = board.canvas.getObjects().filter((o): o is InkStroke => o instanceof InkStroke && !o.highlighter && o.author !== 'tutor');
+  if (!strokes.length) return [];
+  const reader = await readerIfAvailable();
+  if (!reader) return [];
+  const lines = groupIntoLines(strokes, (s) => {
+    const r = s.getBoundingRect();
+    return { x: r.left, y: r.top, w: r.width, h: r.height };
+  }).slice(-maxLines);
+  const out: string[] = [];
+  for (const line of lines) {
+    const key = line
+      .map((s) => {
+        if (!strokeIds.has(s)) strokeIds.set(s, nextStrokeId++);
+        const r = s.getBoundingRect();
+        return `${strokeIds.get(s)}@${Math.round(r.left)},${Math.round(r.top)}`;
+      })
+      .sort()
+      .join('|');
+    let tex = readCache.get(key);
+    if (tex === undefined) {
+      try {
+        tex = (await reader.recognize(rasterizeStrokes(line))).trim();
+      } catch {
+        tex = '';
+      }
+      readCache.set(key, tex);
+    }
+    if (tex) out.push(tex);
+  }
+  return out;
 }

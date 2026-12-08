@@ -17,6 +17,8 @@ export interface ControllerDeps {
   addMessage: (m: ChatMessage) => void;
   changed: () => void;
   snapshot: () => Promise<string>;
+  /** The student's handwriting, read on this device (empty if the reader isn't downloaded). */
+  readHandwriting?: () => Promise<string[]>;
 }
 
 /** Runs turns between the student and whichever brain is plugged in. */
@@ -70,10 +72,15 @@ export class TutorController {
     this.busy = true;
     const { tiles, captions, chat, speaker, hands } = this.d;
     tiles.setTutorState('thinking');
+    const board = hands.summary();
+    if (this.d.readHandwriting && settings.get('tutorReadsInk') && board.items.some((i) => i.kind === 'ink' && i.author !== 'tutor')) {
+      // give the reader a few seconds at most; the tutor answers either way
+      board.handwriting = await Promise.race([this.d.readHandwriting().catch(() => []), sleep(6000).then(() => [] as string[])]);
+    }
     const input: TutorInput = {
       text,
       history: this.history().slice(0, text ? -1 : undefined),
-      board: hands.summary(),
+      board,
       snapshot: () => this.d.snapshot(),
       signal: ctrl.signal,
     };
