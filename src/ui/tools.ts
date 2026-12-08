@@ -1,3 +1,4 @@
+import { parseGraph } from '../math/expr';
 import {
   ArrowDownToLine,
   ArrowUpToLine,
@@ -69,10 +70,21 @@ export const TOOL_KEYS: Record<string, Tool> = {
 
 export interface RailActions {
   openMath: () => void;
-  openGraph: () => void;
+  openGraph: (initial?: string) => void;
   insertFile: () => void;
   openAnimations: () => void;
   convertInk: () => void;
+}
+
+/** Can this LaTeX be drawn as a graph (e.g. "y = x^2 - 4" or "f(x) = \\sin x")? */
+function plottable(latex: string) {
+  if (!/x/.test(latex.replace(/\\[a-zA-Z]+/g, ''))) return false;
+  try {
+    parseGraph(latex);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function buildToolRail(board: Board, actions: RailActions) {
@@ -141,7 +153,7 @@ export function buildToolRail(board: Board, actions: RailActions) {
     toolBtn({ id: 'sticky', label: 'Sticky note', key: 'N', icon: StickyIcon }),
     h('div', { class: 'sep' }),
     action('Maths (LaTeX)', Sigma, actions.openMath, 'M'),
-    action('Plot a graph', ChartSpline, actions.openGraph, 'G'),
+    action('Plot a graph', ChartSpline, () => actions.openGraph(), 'G'),
     action('Insert image or PDF', ImagePlus, actions.insertFile),
     action('Animations', Atom, actions.openAnimations),
     h('div', { class: 'sep' }),
@@ -258,7 +270,11 @@ export function buildOptionsBar(board: Board, actions: RailActions) {
         return;
       }
       const single = sel.length === 1 ? sel[0] : null;
-      if (single instanceof MathObject) bar.append(btn('Edit maths', Pencil, () => board.emit('editMath', single)), sep());
+      if (single instanceof MathObject) {
+        bar.append(btn('Edit maths', Pencil, () => board.emit('editMath', single)));
+        if (plottable(single.latex)) bar.append(btn('Plot', ChartSpline, () => actions.openGraph(single.latex), 'Draw the graph of this equation'));
+        bar.append(sep());
+      }
       if (single instanceof GraphObject) bar.append(btn('Edit graph', Pencil, () => board.emit('editGraph', single)), sep());
       if (single instanceof EmbedObject) bar.append(btn('Controls', Pencil, () => board.emit('embedDblClick', single)), sep());
       if (sel.some((o) => o instanceof InkStroke && !o.highlighter)) {

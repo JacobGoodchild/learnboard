@@ -229,7 +229,7 @@ export class Room {
     // Board overlays
     const actions = {
       openMath: () => openMathEditor(this.board),
-      openGraph: () => openGraphEditor(this.board),
+      openGraph: (initial?: string) => openGraphEditor(this.board, undefined, initial),
       insertFile: () => this.insertFile(),
       openAnimations: () => this.anims.openGallery((def) => this.insertAnimation(def.id)),
       convertInk: () => convertInkToMath(this.board),
