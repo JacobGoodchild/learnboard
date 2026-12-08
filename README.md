@@ -30,8 +30,9 @@ Live site: https://jacobgoodchild.github.io/learnboard/
   Pix2Text-MFR model (MIT), downloaded once (~120 MB, after asking) and run on your device
 - Graph plotter for one or more functions (`y = …`, `x = c`)
 - Maths renders in the chat and captions too
-- Interactive animations: unit circle, Argand diagram, tangent from first principles,
-  Riemann sums, simple harmonic motion, projectiles, electric fields — each with sliders
+- Interactive animations: unit circle, transformations of graphs, Argand diagram, tangent from first
+  principles, Riemann sums, Newton–Raphson, Maclaurin series, normal and binomial distributions,
+  simple harmonic motion, projectiles, electric fields — each with sliders
 
 **Call**
 - Tutor and student tiles that glow when speaking, live captions, chat and transcript
