@@ -1787,3 +1787,85 @@ input[type='range'] {
 @media (max-width: 640px) {
   .quick-grid.formula-list { grid-template-columns: 1fr; }
 }
+
+/* ---------------- Phones ---------------- */
+
+@media (max-width: 520px) {
+  .topbar {
+    gap: 4px;
+    padding: 0 6px 0 8px;
+  }
+  .topbar .brand,
+  .topbar .theme-btn,
+  .topbar .divider {
+    display: none;
+  }
+  .topbar .lesson-title {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .callbar {
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+    padding: 0 8px;
+  }
+  .callbar .left {
+    display: none;
+  }
+  .callbar .center {
+    gap: 4px;
+    justify-content: space-between;
+  }
+  .call-btn {
+    min-width: 44px;
+  }
+  .end-btn {
+    padding: 0 12px;
+  }
+  .tile,
+  .tiles.minimised .tile {
+    width: 100px;
+    height: 66px;
+  }
+  .tile .avatar,
+  .tiles.minimised .tile .avatar {
+    top: 36%;
+    width: 30px;
+    height: 30px;
+  }
+  .tile .avatar svg {
+    width: 16px;
+    height: 16px;
+  }
+  .tile .name {
+    left: 5px;
+    bottom: 5px;
+    font-size: 11px;
+    padding: 2px 6px 2px 4px;
+  }
+  .viewctl {
+    display: none;
+  }
+  .pagestrip {
+    max-width: calc(100% - 24px);
+  }
+  .pagestrip .thumbs {
+    display: none;
+  }
+  .optbar {
+    left: 76px;
+    transform: none;
+    max-width: calc(100% - 76px - 124px);
+  }
+  .captions {
+    max-width: calc(100% - 90px);
+    bottom: 70px;
+  }
+  .caption {
+    font-size: 14.5px;
+    padding: 6px 10px;
+  }
+  .dialog-foot .hint {
+    display: none;
+  }
+}
