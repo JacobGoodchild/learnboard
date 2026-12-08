@@ -51,6 +51,7 @@ import { Listener, Speaker } from '../voice/speech';
 import { choosePdfPages, downloadUrl, pickFile, renderPdf, safeName, storeBlob } from './files';
 import { TutorController } from './tutorController';
 import { openSettings } from './settingsDialog';
+import { maybeWelcome } from './welcome';
 import { openLessons, openSummary } from './lessonsDialog';
 import { brainFor } from '../tutor/brains';
 import { brainManager } from '../tutor/llm/manager';
@@ -148,6 +149,10 @@ export class Room {
     this.applyBrainSetting(false);
     brainManager.restore();
     window.addEventListener('beforeunload', () => this.save());
+    maybeWelcome({
+      demo: () => this.tutor.ask('Start the demo lesson'),
+      settings: () => openSettings(this, 'Tutor'),
+    });
     document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && this.save());
   }
 
