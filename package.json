@@ -1,0 +1,38 @@
+{
+  "name": "learnboard",
+  "version": "0.1.0",
+  "description": "An online tutoring room with a big whiteboard, instant LaTeX, voice and a pluggable AI tutor.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JacobGoodchild/learnboard.git"
+  },
+  "bugs": {
+    "url": "https://github.com/JacobGoodchild/learnboard/issues"
+  },
+  "homepage": "https://github.com/JacobGoodchild/learnboard#readme",
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "fabric": "^7.4.0",
+    "jspdf": "^4.2.1",
+    "katex": "^0.19.1",
+    "lucide": "^1.89.0",
+    "mathjax-full": "^3.2.1",
+    "pdfjs-dist": "^6.5.438",
+    "perfect-freehand": "^1.2.3"
+  },
+  "private": true,
+  "type": "module"
+}
