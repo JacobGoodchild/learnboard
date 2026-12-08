@@ -35,6 +35,29 @@ describe('reply parser', () => {
     expect(steps).toEqual([{ say: 'The interval is [0, 1].' }, { say: 'Good.' }]);
   });
 
+  it('puts \\[ \\] and ```latex blocks on the board, even when split across chunks', () => {
+    const steps = run(['Write this:\n\\', '[ x^2 = 4 \\', ']\nThen ```latex\nx = \\pm 2\n``', '`\nDone.']);
+    expect(steps).toEqual([
+      { say: 'Write this:' },
+      { action: { type: 'write_latex', latex: 'x^2 = 4' } },
+      { say: 'Then' },
+      { action: { type: 'write_latex', latex: 'x = \\pm 2' } },
+      { say: 'Done.' },
+    ]);
+  });
+
+  it('keeps \\( \\) maths inside speech', () => {
+    expect(run(['So \\(x = 3\\). Nice.'])).toEqual([{ say: 'So $x = 3$.' }, { say: 'Nice.' }]);
+  });
+
+  it('does not mistake a line-break spacing for maths', () => {
+    expect(run(['$$a \\\\[2pt] b$$'])).toEqual([{ action: { type: 'write_latex', latex: 'a \\\\[2pt] b' } }]);
+  });
+
+  it('writes an unfinished \\[ block at the end', () => {
+    expect(run(['Look: \\[ y = mx + c'])).toEqual([{ say: 'Look:' }, { action: { type: 'write_latex', latex: 'y = mx + c' } }]);
+  });
+
   it('does not split decimals', () => {
     expect(run(['The answer is 3.5 metres. Next.'])).toEqual([{ say: 'The answer is 3.5 metres.' }, { say: 'Next.' }]);
   });

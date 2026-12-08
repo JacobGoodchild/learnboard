@@ -69,17 +69,28 @@ export class ReplyParser {
   private inThink = false;
 
   push(chunk: string): TutorStep[] {
-    this.buf += chunk;
+    this.buf = normaliseMaths(this.buf + chunk);
     return this.drain(false);
   }
 
   end(): TutorStep[] {
+    // an opener that never closed: treat the rest as board maths
+    this.buf = this.buf.replace(/```(?:latex|tex|math)?|(?<!\\)\\\[/, '$$$$').replace(/(?<!\\)\\\]|```/g, '');
     return this.drain(true);
   }
 
   private drain(final: boolean): TutorStep[] {
     const out: TutorStep[] = [];
     for (let guard = 0; guard < 200; guard++) {
+      // maths in another style that is still streaming: say what comes before it, then wait
+      const open = final ? -1 : this.buf.search(/```|(?<!\\)\\[[(]/);
+      if (open >= 0 && !this.inThink && (this.buf.indexOf('$$') < 0 || this.buf.indexOf('$$') > open)) {
+        const before = this.buf.slice(0, open);
+        const said = cleanSpeech(before);
+        if (said) out.push({ say: said });
+        this.buf = this.buf.slice(open);
+        break;
+      }
       // drop <think> blocks from reasoning models
       if (this.inThink) {
         const e = this.buf.indexOf('</think>');
@@ -204,6 +215,14 @@ function lastSentenceEnd(text: string, final: boolean): number {
     } else if (!inMath && c === '\n') end = i + 1;
   }
   return end;
+}
+
+/** Rewrite complete \[…\], \(…\) and ```latex blocks into the $$ / $ style the parser understands. */
+function normaliseMaths(s: string): string {
+  return s
+    .replace(/```(?:latex|tex|math)?[ \t]*\n?([\s\S]*?)```/g, (_, b: string) => `$$${b.trim()}$$`)
+    .replace(/(?<!\\)\\\[([\s\S]*?)(?<!\\)\\\]/g, (_, b: string) => `$$${b.trim()}$$`)
+    .replace(/(?<!\\)\\\(([\s\S]*?)(?<!\\)\\\)/g, (_, b: string) => `$${b.trim()}$`);
 }
 
 function cleanSpeech(s: string): string {
