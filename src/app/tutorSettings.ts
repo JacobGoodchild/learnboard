@@ -23,7 +23,7 @@ function statusLine(s: LoadState) {
   const color = s.state === 'error' ? 'var(--danger)' : s.state === 'ready' ? 'var(--ok)' : 'var(--text-2)';
   return h('div', { style: 'margin-top:10px' },
     s.state === 'loading' && s.progress !== undefined ? h('div', { class: 'progress', style: 'margin-bottom:6px' }, h('div', { style: { width: `${Math.round(s.progress * 100)}%` } })) : null,
-    h('div', { style: `font-size:13.5px;font-weight:550;color:${color}` }, s.text));
+    h('div', { style: `font-size:13.5px;font-weight:550;color:${color}` }, s.text.charAt(0).toUpperCase() + s.text.slice(1)));
 }
 
 export function tutorSettingsSection(el: HTMLElement, room: Room) {

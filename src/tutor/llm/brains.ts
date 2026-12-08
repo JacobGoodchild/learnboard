@@ -149,7 +149,16 @@ export function createWebLLMBrain(model: WebModel): TutorBrain & { modelId: stri
 /* ================================================================== */
 
 export async function ollamaModels(url: string): Promise<string[]> {
-  const r = await fetch(url.replace(/\/$/, '') + '/api/tags');
+  let r: Response;
+  try {
+    r = await fetch(url.replace(/\/$/, '') + '/api/tags');
+  } catch {
+    // the browser hides the reason: either Ollama isn't running or it is refusing this website
+    throw new Error(
+      `couldn't reach Ollama at ${url}. Check it's running, and that it allows this site ` +
+        `(set OLLAMA_ORIGINS to ${location.origin}, then restart Ollama).`,
+    );
+  }
   if (!r.ok) throw new Error(`Ollama answered ${r.status}`);
   const j = await r.json();
   return (j.models ?? []).map((m: { name: string }) => m.name);
