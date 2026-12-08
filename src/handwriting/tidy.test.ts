@@ -17,4 +17,8 @@ describe('byte-level decoding', () => {
   it('maps GPT-2 style byte characters back to text', () => {
     expect(decodeByteLevel(['x', 'Ġ+', 'Ġ1'])).toBe('x +1'.replace('+1', '+ 1'));
   });
+  it('unwraps bold and italic wrappers', () => {
+    expect(tidyLatex('\\mathbf { O = 3 }')).toBe('O=3');
+    expect(tidyLatex('\\boldsymbol { \\frac { 1 } { 2 } }')).toBe('\\frac{1}{2}');
+  });
 });

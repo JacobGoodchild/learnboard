@@ -2,6 +2,24 @@
 
 const FUNCS = ['arcsin', 'arccos', 'arctan', 'sinh', 'cosh', 'tanh', 'sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'ln', 'log', 'exp', 'lim', 'max', 'min'];
 
+/** Replace \\cmd{...} with its contents, matching nested braces. */
+function unwrap(s: string, cmds: string[]): string {
+  const re = new RegExp(`\\\\(${cmds.join('|')})\\s*\\{`);
+  for (let guard = 0; guard < 50; guard++) {
+    const m = re.exec(s);
+    if (!m) break;
+    let depth = 1;
+    let i = m.index + m[0].length;
+    for (; i < s.length && depth; i++) {
+      if (s[i] === '{' && s[i - 1] !== '\\') depth++;
+      else if (s[i] === '}' && s[i - 1] !== '\\') depth--;
+    }
+    if (depth) break; // unbalanced: leave it
+    s = s.slice(0, m.index) + s.slice(m.index + m[0].length, i - 1) + s.slice(i);
+  }
+  return s;
+}
+
 export function tidyLatex(raw: string): string {
   let s = raw.trim();
   // \operatorname { s i n } -> \sin ; \mathrm { d } -> d
@@ -10,7 +28,8 @@ export function tidyLatex(raw: string): string {
     return FUNCS.includes(name) ? `\\${name} ` : `\\operatorname{${name}} `;
   });
   s = s.replace(/\\mathrm\s*\{\s*d\s*\}/g, 'd');
-  s = s.replace(/\\(textbf|mathbf|boldsymbol)\s*\{\s*([a-zA-Z0-9])\s*\}/g, '$2');
+  // handwriting is never bold or italic on purpose: unwrap (innermost groups first)
+  s = unwrap(s, ['textbf', 'mathbf', 'boldsymbol', 'bm', 'mathit', 'textit']);
   s = s.replace(/\\space/g, '\\,').replace(/\\ /g, '\\,');
   // join single-letter runs that spell a function name: "s i n" -> "\sin"
   for (const f of FUNCS) {
