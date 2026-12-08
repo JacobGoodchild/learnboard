@@ -290,7 +290,7 @@ export class Room {
       }
       setTimeout(() => this.board.resize(), 280);
     };
-    this.chat.setOpen(window.innerWidth > 1280);
+    this.chat.setOpen(window.innerWidth > 1280, false);
   }
 
   syncCall = () => {};

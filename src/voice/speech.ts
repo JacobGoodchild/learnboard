@@ -109,7 +109,9 @@ export class Speaker extends Emitter<{ start: string; end: void }> {
     const ctrl = new AbortController();
     this.ctrl = ctrl;
     const spoken = speakable(text);
-    const engine = settings.get('ttsEnabled') ? this.engine : this.silent;
+    if (this.engine instanceof BrowserVoice) await waitForVoices();
+    const noVoices = this.engine instanceof BrowserVoice && (!BrowserVoice.supported || !speechSynthesis.getVoices().length);
+    const engine = settings.get('ttsEnabled') && !noVoices ? this.engine : this.silent;
     this.speaking = true;
     let started = false;
     const onStart = () => {
@@ -138,6 +140,19 @@ export class Speaker extends Emitter<{ start: string; end: void }> {
     this.ctrl?.abort();
     this.engine.cancel();
   }
+}
+
+let voicesReady: Promise<void> | null = null;
+/** Chrome loads its voice list asynchronously; wait briefly for it the first time. */
+export function waitForVoices(): Promise<void> {
+  if (!BrowserVoice.supported) return Promise.resolve();
+  voicesReady ??= new Promise<void>((resolve) => {
+    if (speechSynthesis.getVoices().length) return resolve();
+    const done = () => resolve();
+    speechSynthesis.addEventListener('voiceschanged', done, { once: true });
+    setTimeout(done, 1200);
+  });
+  return voicesReady;
 }
 
 function splitSentences(text: string): string[] {

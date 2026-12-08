@@ -52,10 +52,10 @@ export class ChatPanel {
     this.onSend(text);
   }
 
-  setOpen(open: boolean) {
+  setOpen(open: boolean, focus = true) {
     this.open = open;
     this.el.classList.toggle('closed', !open);
-    if (open) setTimeout(() => this.input.focus(), 50);
+    if (open && focus) setTimeout(() => this.input.focus(), 50);
     this.onToggle(open);
   }
 

@@ -127,16 +127,9 @@ export class TutorController {
             this.d.changed();
           }
           const words = said.split(/\s+/).length;
-          const onStart = () => {
-            tiles.setTutorState('speaking');
-            captions.show('tutor', step.caption ?? said, { holdMs: 2500 + words * 420 });
-          };
-          const off = speaker.on('start', onStart);
-          try {
-            await speaker.say(said);
-          } finally {
-            off();
-          }
+          tiles.setTutorState('speaking');
+          captions.show('tutor', step.caption ?? said, { holdMs: 2500 + words * 420 });
+          await speaker.say(said);
           if (!ctrl.signal.aborted) tiles.setTutorState(queue.length || !done ? 'thinking' : 'idle');
         } else if ('action' in step) {
           try {

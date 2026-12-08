@@ -56,6 +56,8 @@ let docPromise: Promise<{ doc: MathJaxDoc; adaptor: any }> | null = null;
 
 function loadMathJax() {
   docPromise ??= (async () => {
+    // MathJax reads its version from package.json under Node; give it one in the browser.
+    (globalThis as any).PACKAGE_VERSION ??= '3.2.1';
     const [{ mathjax }, { TeX }, { SVG }, { liteAdaptor }, { RegisterHTMLHandler }, { AllPackages }] =
       await Promise.all([
         import('mathjax-full/js/mathjax.js'),
