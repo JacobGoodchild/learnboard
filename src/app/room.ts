@@ -161,6 +161,7 @@ export class Room {
     this.renderPages();
     lessons.setCurrent(lesson.id);
     this.tickTimer(false);
+    if (!lesson.pages[lesson.pageIndex]?.thumb) this.thumbSoon();
     if (fresh) {
       await this.save();
       setTimeout(() => this.tutor.greet(), 600);

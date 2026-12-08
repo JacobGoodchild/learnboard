@@ -1,8 +1,10 @@
-import { ChartSpline, FilePlus2, FileText, Trash2, Atom } from 'lucide';
+import { ChartSpline, FilePlus2, FileText, Trash2, Atom, Download, Upload } from 'lucide';
+import { lessonFromFile, lessonToFile } from '../lesson/transfer';
+import { downloadUrl, pickFile, safeName } from './files';
 import { settings } from '../core/settings';
 import { lessons, newLesson, type Lesson } from '../lesson/lesson';
 import { h, icon, clear } from '../ui/dom';
-import { confirmDialog, dialog } from '../ui/overlays';
+import { confirmDialog, dialog, toast } from '../ui/overlays';
 import type { Room } from './room';
 import { GraphObject } from '../board/objects';
 
@@ -93,6 +95,16 @@ export async function openLessons(room: Room) {
           h('div', { style: 'flex:1;min-width:0' },
             h('div', { style: 'font-weight:650;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis' }, l.title),
             h('div', { style: 'font-size:12.5px;color:var(--text-2)' }, `${current ? 'Open now · ' : ''}${l.pages} page${l.pages === 1 ? '' : 's'} · ${ago(l.updatedAt)}`)),
+          h('button', {
+            class: 'icon-btn', 'aria-label': 'Save lesson as a file', 'data-tip': 'Save as a file',
+            onclick: async () => {
+              const full = current ? room.lesson : await lessons.load(l.id);
+              if (!full) return;
+              const url = URL.createObjectURL(await lessonToFile(full));
+              downloadUrl(url, `${safeName(full.title)}.learnboard.json`);
+              setTimeout(() => URL.revokeObjectURL(url), 10000);
+            },
+          }, icon(Download, 16)),
           !current && h('button', {
             class: 'icon-btn', 'aria-label': 'Delete lesson', 'data-tip': 'Delete',
             onclick: async () => {
@@ -118,7 +130,23 @@ export async function openLessons(room: Room) {
   d.body.append(
     h('div', { class: 'menu-title', style: 'padding:0 0 8px' }, 'Start a new lesson'),
     templates,
-    h('div', { class: 'menu-title', style: 'padding:0 0 8px' }, 'Your lessons (saved in this browser)'),
+    h('div', { style: 'display:flex;align-items:center;gap:8px;padding:0 0 8px' },
+      h('div', { class: 'menu-title', style: 'padding:0;flex:1' }, 'Your lessons (saved in this browser)'),
+      h('button', {
+        class: 'btn', onclick: async () => {
+          const f = await pickFile('.json,application/json');
+          if (!f) return;
+          try {
+            const lesson = await lessonFromFile(f);
+            await lessons.save(lesson);
+            d.close();
+            await room.openLesson(lesson);
+            toast(`Opened “${lesson.title}”`);
+          } catch (e) {
+            toast((e as Error).message);
+          }
+        },
+      }, icon(Upload, 16), 'Open a lesson file')),
     list,
   );
   d.foot.remove();
