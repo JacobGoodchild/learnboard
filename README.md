@@ -64,9 +64,34 @@ Once the handwriting reader has been downloaded, the tutor is also told what the
 written with the pen (read line by line on the device), so it can check working. This can be
 turned off in **Settings → Tutor**.
 
-Adding a new brain means implementing the `TutorBrain` interface in `src/tutor/types.ts`: it
-receives what the student said, the conversation and a description of the board, and yields
-speech and board actions (write maths, draw, circle, add notes, plot, start an animation).
+### Plugging in your own brain
+
+A brain is anything that implements `TutorBrain` (`src/tutor/types.ts`). For each turn it gets
+what the student said, the conversation so far and a description of the board (every item with
+its position, the maths on it, and the student's handwriting if it has been read), and it
+yields steps: things to say, board actions, pauses and reply suggestions. A minimal example:
+
+```ts
+import type { TutorBrain } from './types';
+
+export const echoBrain: TutorBrain = {
+  id: 'echo',
+  name: 'Echo tutor',
+  async *respond({ text, board }) {
+    yield { say: `You said: ${text}. There are ${board.items.length} things on the board.` };
+    yield { action: { type: 'write_latex', latex: 'e^{i\\pi} + 1 = 0' } };
+    yield { action: { type: 'highlight', target: 'last', style: 'circle' } };
+    yield { suggest: ['Again', 'Plot something'] };
+  },
+};
+```
+
+Board actions: `write_latex`, `write_text`, `sticky_note`, `draw_shape`, `draw_arrow_between`,
+`highlight`, `point_at`, `plot`, `insert_animation`, `focus`, `new_page`, `goto_page` and
+`clear_page` (see `BoardAction` for their options). Register a brain in `src/tutor/brains.ts`
+(`brainFor`) and add a card for it in `src/app/tutorSettings.ts`. Language-model brains can reuse
+`src/tutor/llm/protocol.ts`, which turns plain model text (`$$…$$` lines and `[plot: …]`-style
+commands) into these steps, so even small models can drive the board.
 
 ## Privacy
 
