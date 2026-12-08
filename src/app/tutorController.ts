@@ -114,24 +114,29 @@ export class TutorController {
           continue;
         }
         const step = queue.shift()!;
-        if ('say' in step) {
-          const said = step.say.trim();
-          if (!said) continue;
+        // the transcript gets what was said, plus any maths written on the board
+        const record = (text: string) => {
           if (!msg) {
-            msg = { id: uid('m'), role: 'tutor', text: said, at: Date.now() };
+            msg = { id: uid('m'), role: 'tutor', text, at: Date.now() };
             this.d.addMessage(msg);
             msgEl = chat.el.querySelector('.chat-log')!.lastElementChild as HTMLElement;
           } else {
-            msg.text += (msg.text.endsWith('\n') ? '' : ' ') + said;
+            msg.text += (msg.text.endsWith('\n') || text.startsWith('\n') ? '' : ' ') + text;
             if (msgEl) chat.update(msgEl, msg.text);
             this.d.changed();
           }
+        };
+        if ('say' in step) {
+          const said = step.say.trim();
+          if (!said) continue;
+          record(said);
           const words = said.split(/\s+/).length;
           tiles.setTutorState('speaking');
           captions.show('tutor', step.caption ?? said, { holdMs: 2500 + words * 420 });
           await speaker.say(said);
           if (!ctrl.signal.aborted) tiles.setTutorState(queue.length || !done ? 'thinking' : 'idle');
         } else if ('action' in step) {
+          if (step.action.type === 'write_latex' && step.action.latex.trim()) record(`\n$$${step.action.latex.trim()}$$\n`);
           try {
             await hands.run(step.action);
           } catch (e) {
