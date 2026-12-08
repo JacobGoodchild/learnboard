@@ -1,7 +1,7 @@
 import type { Board } from '../board/board';
 import { InkStroke } from '../board/objects';
 import { openMathEditor } from '../ui/mathEditor';
-import { toast } from '../ui/overlays';
+import { confirmDialog, toast } from '../ui/overlays';
 
 /**
  * Handwriting → LaTeX.
@@ -16,7 +16,27 @@ export interface MathRecognizer {
 }
 
 let recognizer: MathRecognizer | null = null;
-let loader: (() => Promise<MathRecognizer>) | null = null;
+let loader: (() => Promise<MathRecognizer>) | null = defaultLoader;
+
+/** The built-in reader: Pix2Text-MFR running in the browser, downloaded on first use (after asking). */
+async function defaultLoader(): Promise<MathRecognizer> {
+  const { loadMfr, isMfrCached, MFR_SIZE_MB } = await import('./mfr');
+  if (!(await isMfrCached())) {
+    const ok = await confirmDialog(
+      'Turn on handwriting reading?',
+      `To read handwriting, learnboard needs to download a small maths-reading model (about ${MFR_SIZE_MB} MB, once). ` +
+        'It runs on your own device, so your writing never leaves it. The model is Pix2Text-MFR (MIT licence).',
+      `Download ${MFR_SIZE_MB} MB`,
+    );
+    if (!ok) throw new Error('No problem. You can type the maths instead (press M).');
+  }
+  const t = toast('Getting the handwriting reader ready…', { ms: 600000 });
+  try {
+    return await loadMfr((text) => (t.firstChild!.textContent = text));
+  } finally {
+    t.remove();
+  }
+}
 
 export function setRecognizer(r: MathRecognizer | null) {
   recognizer = r;
