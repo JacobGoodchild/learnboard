@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
+    "@mlc-ai/web-llm": "^0.2.89",
     "fabric": "^7.4.0",
     "jspdf": "^4.2.1",
     "katex": "^0.19.1",

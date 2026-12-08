@@ -51,6 +51,7 @@ import { TutorController } from './tutorController';
 import { openSettings } from './settingsDialog';
 import { openLessons, openSummary } from './lessonsDialog';
 import { brainFor } from '../tutor/brains';
+import { brainManager } from '../tutor/llm/manager';
 import { convertInkToMath } from '../handwriting/convert';
 
 export class Room {
@@ -136,6 +137,7 @@ export class Room {
     await this.openLesson(saved ?? newLesson(settings.get('defaultBackground')), !saved);
     setInterval(() => this.tickTimer(), 1000);
     this.applyBrainSetting(false);
+    brainManager.restore();
     window.addEventListener('beforeunload', () => this.save());
     document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && this.save());
   }
@@ -683,7 +685,7 @@ export class Room {
   private applyBrainSetting(announce: boolean) {
     const id = settings.get('brain');
     const brain = brainFor(id);
-    if (!brain || brain.id === this.tutor.brain.id) return this.syncCall();
+    if (!brain || brain === this.tutor.brain) return this.syncCall();
     this.tutor.setBrain(brain);
     this.syncCall();
     if (announce) this.addMessage({ id: uid('m'), role: 'system', text: `Tutor switched to: ${brain.name}`, at: Date.now() });

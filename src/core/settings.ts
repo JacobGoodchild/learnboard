@@ -42,10 +42,10 @@ const DEFAULTS: Settings = {
   sttLang: 'en-GB',
   handsFree: false,
   brain: 'demo',
-  webllmModel: 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC',
+  webllmModel: 'Qwen3-1.7B-q4f16_1-MLC',
   ollamaUrl: 'http://localhost:11434',
-  ollamaModel: 'qwen2.5:3b',
-  tutorSeesBoard: true,
+  ollamaModel: 'qwen2.5:7b',
+  tutorSeesBoard: false,
 };
 
 const KEY = 'lb.settings';
