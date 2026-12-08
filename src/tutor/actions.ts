@@ -11,6 +11,10 @@ export interface ActionHooks {
   clearPage: () => void;
   insertAnimation: (id: string, params: Record<string, number> | undefined, at: Pt) => Promise<FabricObject | null>;
   pageInfo: () => { index: number; count: number };
+  /** Should the view follow what the tutor writes? (default yes) */
+  follow?: () => boolean;
+  /** Called when the tutor writes somewhere the student can't currently see. */
+  offscreen?: (r: Rect) => void;
 }
 
 const TUTOR_BLUE = '#2f6fd6';
@@ -77,7 +81,13 @@ export class TutorHands {
     const r = this.rectOf(o);
     this.cursor = { x: r.x, y: r.y + r.h + 26 };
     this.last = o;
-    this.board.ensureVisible({ x: r.x, y: r.y, w: r.w, h: r.h + 40 });
+    const area = { x: r.x, y: r.y, w: r.w, h: r.h + 40 };
+    if (this.hooks.follow?.() ?? true) this.board.ensureVisible(area);
+    else {
+      const v = this.board.visibleRect();
+      const seen = r.x < v.x + v.w && r.x + r.w > v.x && r.y < v.y + v.h && r.y + r.h > v.y;
+      if (!seen) this.hooks.offscreen?.(area);
+    }
   }
 
   private register(o: FabricObject, id?: string) {

@@ -5,7 +5,7 @@ Brief: online tutoring room (big whiteboard, instant LaTeX, voice, call layout, 
 Work on `main`, push little and often. On restart: read this file, `git log`, `git status`, never redo committed work.
 
 ## Wake-ups (send_later scheduled tasks)
-- Rolling: trig_01FrLznnw9tHndCedpmszcq6 (22:47Z) — push back after commits (delete + recreate).
+- Rolling: trig_019S7t8EaGgM76Nd8gF1vUqs (22:58Z) — push back after commits (delete + recreate).
 - Backups: trig_01QPuzakLQeyYjCpdWKGXT41 (23:00Z), trig_01LExJexLjtNexvbME5JzbWt (00:30Z),
   trig_01QkQfuTrtnEg9xPyDqf9uwg (02:00Z), trig_01VJPfwKuqtr4jhfb2N9f4Hc (03:30Z),
   trig_01P6AdL5BQgiiXcfyZqTiSgL (05:00Z), trig_015JkaigXaZSY1QHDw1KUw1n (06:30Z).

@@ -25,6 +25,8 @@ export interface Settings {
   ollamaUrl: string;
   ollamaModel: string;
   tutorSeesBoard: boolean;
+  /** Move the view to whatever the tutor is writing. */
+  followTutor: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -46,6 +48,7 @@ const DEFAULTS: Settings = {
   ollamaUrl: 'http://localhost:11434',
   ollamaModel: 'qwen2.5:7b',
   tutorSeesBoard: false,
+  followTutor: true,
 };
 
 const KEY = 'lb.settings';

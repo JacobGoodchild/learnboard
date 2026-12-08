@@ -27,6 +27,8 @@ import {
   Undo2,
   Volume2,
   VolumeX,
+  LocateFixed,
+  LocateOff,
 } from 'lucide';
 import { AnimationHost } from '../animations/host';
 import { Board, type Tool } from '../board/board';
@@ -72,6 +74,8 @@ export class Room {
   private undoBtn!: HTMLButtonElement;
   private redoBtn!: HTMLButtonElement;
   private zoomLabel!: HTMLButtonElement;
+  private followBtn!: HTMLButtonElement;
+  private offscreenToast: HTMLElement | null = null;
   private pageStrip!: HTMLElement;
   private pageLabel!: HTMLElement;
   private timerEl!: HTMLElement;
@@ -111,6 +115,8 @@ export class Room {
         this.board.add(obj);
         return obj;
       },
+      follow: () => settings.get('followTutor'),
+      offscreen: (r) => this.tutorOffscreen(r),
       pageInfo: () => ({ index: this.lesson.pageIndex, count: this.lesson.pages.length }),
     });
     this.tutor = new TutorController(createDemoBrain(), {
@@ -228,6 +234,8 @@ export class Room {
     };
     const opt = buildOptionsBar(this.board, actions);
     this.zoomLabel = h('button', { class: 'zoom-label', 'aria-label': 'Reset zoom to 100%', 'data-tip': 'Reset to 100%', onclick: () => this.board.setZoom(1) }, '100%') as HTMLButtonElement;
+    this.followBtn = ib('Follow the tutor', LocateFixed, () => settings.set('followTutor', !settings.get('followTutor')), 'top') as HTMLButtonElement;
+    this.syncFollow();
     const viewctl = h(
       'div',
       { class: 'viewctl panel' },
@@ -235,6 +243,7 @@ export class Room {
       this.zoomLabel,
       ib('Zoom in', Plus, () => this.board.zoomBy(1.25), 'top'),
       ib(`Fit to content  Shift+1`, Maximize, () => this.board.fitToContent(), 'top'),
+      this.followBtn,
     );
     this.pageLabel = h('span', { class: 'page-label' });
     this.pageStrip = h('div', { class: 'thumbs' });
@@ -670,7 +679,28 @@ export class Room {
     l.on('error', (msg) => toast(msg, { ms: 6000 }));
   }
 
+  private syncFollow() {
+    const on = settings.get('followTutor');
+    this.followBtn.classList.toggle('active', on);
+    this.followBtn.setAttribute('aria-pressed', String(on));
+    const label = on ? 'Following the tutor (click to look around freely)' : 'Not following the tutor (click to follow)';
+    this.followBtn.setAttribute('aria-label', label);
+    this.followBtn.dataset.tip = label;
+    clear(this.followBtn);
+    this.followBtn.append(icon(on ? LocateFixed : LocateOff, 19));
+  }
+
+  /** The tutor wrote somewhere off-screen while the student is looking around on their own. */
+  private tutorOffscreen(r: { x: number; y: number; w: number; h: number }) {
+    if (this.offscreenToast?.isConnected) this.offscreenToast.remove();
+    this.offscreenToast = toast('The tutor wrote something out of view', {
+      action: { label: 'Show me', run: () => this.board.ensureVisible(r) },
+      ms: 8000,
+    });
+  }
+
   private onSetting(key: string) {
+    if (key === 'followTutor') this.syncFollow();
     if (key === 'theme' || key === 'paper') this.applyTheme();
     if (key === 'handsFree') {
       if (settings.get('handsFree')) this.listener.start(true);
