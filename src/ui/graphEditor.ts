@@ -34,6 +34,7 @@ export function openGraphEditor(board: Board, target?: GraphObject, initial?: st
     yMax: target?.yMax ?? 5,
   };
   let showGrid = target?.showGrid ?? true;
+  let showKey = target?.showKey ?? true;
 
   const preview = h('canvas', { class: 'graph-preview' });
   const list = h('div');
@@ -41,7 +42,7 @@ export function openGraphEditor(board: Board, target?: GraphObject, initial?: st
 
   const redraw = () => {
     temp.fns = fns.filter((f) => f.expr.trim());
-    Object.assign(temp, range, { showGrid });
+    Object.assign(temp, range, { showGrid, showKey });
     const dark = document.documentElement.dataset.theme === 'dark';
     temp.axisColor = dark ? '#e6e9ee' : '#1d2433';
     temp.gridColor = dark ? 'rgba(200,215,235,0.14)' : 'rgba(80,100,130,0.16)';
@@ -131,6 +132,9 @@ export function openGraphEditor(board: Board, target?: GraphObject, initial?: st
     h('label', { class: 'check', style: 'margin-top:8px' },
       h('input', { type: 'checkbox', checked: showGrid, onchange: (e: Event) => { showGrid = (e.target as HTMLInputElement).checked; redraw(); } }),
       'Show grid lines'),
+    h('label', { class: 'check', style: 'margin-top:4px' },
+      h('input', { type: 'checkbox', checked: showKey, onchange: (e: Event) => { showKey = (e.target as HTMLInputElement).checked; redraw(); } }),
+      'Show a key of the equations'),
     h('p', { class: 'help', style: 'font-size:13px;color:var(--text-2);margin:6px 0 0' },
       'Write equations like y = 3x^2 - 2, y = sin(2x), y = e^(-x), y = |x - 1|, y = 1/x or x = 2. Leave all equations blank for empty axes.'),
   );
@@ -140,7 +144,7 @@ export function openGraphEditor(board: Board, target?: GraphObject, initial?: st
     const clean = fns.filter((f) => f.expr.trim());
     if (target) {
       target.fns = clean;
-      Object.assign(target, range, { showGrid });
+      Object.assign(target, range, { showGrid, showKey });
       target.dirty = true;
       board.canvas.requestRenderAll();
       board.commit();
@@ -154,6 +158,7 @@ export function openGraphEditor(board: Board, target?: GraphObject, initial?: st
         fns: clean,
         ...range,
         showGrid,
+        showKey,
         axisColor: ink,
         gridColor: board.paper === 'dark' ? 'rgba(200, 215, 235, 0.14)' : 'rgba(80, 100, 130, 0.16)',
       });

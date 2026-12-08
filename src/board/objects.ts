@@ -2,6 +2,7 @@ import { FabricImage, FabricObject, Textbox, classRegistry, type TOptions } from
 import { bounds, distToSegmentSq, outline, outlineToPath2D, type InkStyle } from './ink';
 import { parseGraph, type ParsedGraph } from '../math/expr';
 import { svgToDataUrl, texToSvg } from '../math/tex';
+import { texToPlain } from '../math/plain';
 
 /** Properties every board object carries in saved JSON. */
 const BASE_PROPS = ['oid', 'kind', 'author', 'locked'];
@@ -283,7 +284,7 @@ export interface GraphFn {
 
 export class GraphObject extends FabricObject {
   static type = 'GraphObject';
-  static customProperties = [...BASE_PROPS, 'fns', 'xMin', 'xMax', 'yMin', 'yMax', 'showGrid', 'axisColor', 'gridColor', 'labelAxes'];
+  static customProperties = [...BASE_PROPS, 'fns', 'xMin', 'xMax', 'yMin', 'yMax', 'showGrid', 'axisColor', 'gridColor', 'labelAxes', 'showKey'];
   declare fns: GraphFn[];
   declare xMin: number;
   declare xMax: number;
@@ -293,6 +294,7 @@ export class GraphObject extends FabricObject {
   declare axisColor: string;
   declare gridColor: string;
   declare labelAxes: boolean;
+  declare showKey: boolean;
   private _parsed?: { key: string; list: (ParsedGraph | null)[] };
 
   constructor(options: Record<string, any> = {}) {
@@ -306,6 +308,7 @@ export class GraphObject extends FabricObject {
     this.axisColor ??= '#1d2433';
     this.gridColor ??= 'rgba(80, 100, 130, 0.16)';
     this.labelAxes ??= true;
+    this.showKey ??= true;
     this.kind ??= 'graph';
   }
 
@@ -463,8 +466,57 @@ export class GraphObject extends FabricObject {
       }
       ctx.stroke();
     });
+    if (this.showKey) this.renderKey(ctx, parsed, px);
     ctx.restore();
   }
+
+  /** A small key in the top corner: each curve's equation in its colour. */
+  private renderKey(ctx: CanvasRenderingContext2D, parsed: (ParsedGraph | null)[], px: number) {
+    const rows = parsed.map((g, i) => (g ? { text: texToPlain(g.label), color: this.fns[i].color } : null)).filter((r): r is { text: string; color: string } => !!r);
+    if (!rows.length) return;
+    const w = this.width;
+    const h = this.height;
+    const fs = 13 * px;
+    const lh = 19 * px;
+    const pad = 7 * px;
+    const sw = 16 * px;
+    ctx.font = `${fs}px Inter Variable, Inter, system-ui, sans-serif`;
+    const tw = Math.min(w * 0.6, Math.max(...rows.map((r) => ctx.measureText(r.text).width)));
+    const bw = pad * 3 + sw + tw;
+    const bh = pad * 2 + lh * rows.length - (lh - fs);
+    const x0 = w / 2 - bw - 6 * px;
+    const y0 = -h / 2 + 6 * px;
+    const dark = luminance(this.axisColor) > 0.5; // light axes mean dark paper
+    ctx.fillStyle = dark ? 'rgba(20, 24, 32, 0.82)' : 'rgba(255, 255, 255, 0.86)';
+    ctx.strokeStyle = dark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(20, 30, 50, 0.12)';
+    ctx.lineWidth = px;
+    ctx.beginPath();
+    ctx.roundRect(x0, y0, bw, bh, 6 * px);
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    rows.forEach((r, i) => {
+      const cy = y0 + pad + fs / 2 + i * lh;
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = 2.6 * px;
+      ctx.beginPath();
+      ctx.moveTo(x0 + pad, cy);
+      ctx.lineTo(x0 + pad + sw, cy);
+      ctx.stroke();
+      ctx.fillStyle = this.axisColor;
+      ctx.fillText(r.text, x0 + pad * 2 + sw, cy, tw);
+    });
+  }
+}
+
+function luminance(color: string): number {
+  let rgb: number[] | undefined;
+  const hex = /^#([0-9a-f]{6})/i.exec(color)?.[1];
+  if (hex) rgb = [0, 2, 4].map((k) => parseInt(hex.slice(k, k + 2), 16));
+  else rgb = /(\d+)\D+(\d+)\D+(\d+)/.exec(color)?.slice(1, 4).map(Number);
+  if (!rgb) return 0;
+  return (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
 }
 
 export function niceStep(range: number, maxTicks: number) {
