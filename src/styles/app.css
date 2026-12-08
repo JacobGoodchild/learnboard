@@ -1729,3 +1729,40 @@ input[type='range'] {
     grid-template-columns: auto 1fr auto;
   }
 }
+
+/* Formula sheet tab in the maths editor */
+.quick-grid.formula-list {
+  grid-template-columns: 1fr 1fr;
+  max-height: 260px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.quick-grid.formula-list .formula-group {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-3, var(--text-2));
+  margin: 6px 0 0;
+}
+.quick-grid.formula-list button {
+  height: auto;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 8px 10px;
+  text-align: left;
+}
+.quick-grid.formula-list .formula-label {
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+.quick-grid.formula-list .katex {
+  font-size: 1.05em;
+}
+@media (max-width: 640px) {
+  .quick-grid.formula-list { grid-template-columns: 1fr; }
+}
