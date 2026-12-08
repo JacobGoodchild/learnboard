@@ -1,6 +1,7 @@
 import { settings, type Settings } from '../core/settings';
-import { h, clear } from '../ui/dom';
-import { dialog } from '../ui/overlays';
+import { h, clear, append } from '../ui/dom';
+import { confirmDialog, dialog, toast } from '../ui/overlays';
+import { WHISPER_SIZE_MB, deleteWhisper, isWhisperCached, loadWhisper } from '../voice/whisper';
 import { BrowserVoice, Listener } from '../voice/speech';
 import type { Room } from './room';
 import { tutorSettingsSection } from './tutorSettings';
@@ -93,16 +94,75 @@ function voice(el: HTMLElement, room: Room) {
       h('button', { class: 'btn', style: 'flex:none', onclick: () => room.speaker.say('Hello! Let’s find the gradient: $\\frac{dy}{dx} = 3x^2 - 2$.') }, 'Play a sample'),
       h('span')),
     h('h3', { style: 'margin:0 0 10px;font-size:15px' }, 'Your voice'),
-    select('sttLang', 'Language and accent', [
-      ['en-GB', 'English (UK)'],
-      ['en-US', 'English (US)'],
-      ['en-IE', 'English (Ireland)'],
-      ['en-AU', 'English (Australia)'],
-      ['en-IN', 'English (India)'],
-    ]),
-    h('div', { class: 'note' + (Listener.supported ? '' : ' warn') },
-      Listener.supported
-        ? h('span', null, h('strong', null, 'Privacy: '), 'speech recognition uses your browser’s built-in service. In Chrome and Edge your voice is sent to Google or Microsoft to be turned into text (free, no account or key). Nothing is sent anywhere by Learnboard itself.')
-        : h('span', null, h('strong', null, 'This browser has no built-in speech recognition. '), 'Use Chrome or Edge to talk to the tutor, or type in the chat.')),
+    sttChoice(),
   );
+}
+
+/** Choose between the browser's speech recognition and the private on-device one. */
+function sttChoice() {
+  const wrap = h('div');
+  const render = async () => {
+    clear(wrap);
+    const engine = settings.get('sttEngine');
+    const cached = await isWhisperCached();
+    const status = h('div', { class: 'help', style: 'min-height:18px' });
+    const option = (value: 'browser' | 'whisper', title: string, desc: string, extra?: HTMLElement | null) =>
+      h('label', { class: 'check', style: `border:1.5px solid ${engine === value ? 'var(--accent)' : 'var(--border)'};border-radius:10px;padding:10px 12px;margin-bottom:8px` },
+        h('input', {
+          type: 'radio', name: 'stt', checked: engine === value,
+          onchange: async () => {
+            if (value === 'whisper' && !(await isWhisperCached())) {
+              const ok = await confirmDialog('Download private speech recognition?',
+                `This downloads a speech-recognition model (Whisper, about ${WHISPER_SIZE_MB} MB, once). After that your voice is turned into text on this device and never leaves it. English only.`,
+                `Download ${WHISPER_SIZE_MB} MB`);
+              if (!ok) return render();
+              settings.set('sttEngine', 'whisper');
+              render();
+              try {
+                await loadWhisper((text) => {
+                  const el = document.getElementById('stt-status');
+                  if (el) el.textContent = text;
+                });
+                toast('Private speech recognition is ready');
+              } catch (e) {
+                toast(`Download failed: ${(e as Error).message}`);
+                settings.set('sttEngine', 'browser');
+              }
+              render();
+              return;
+            }
+            settings.set('sttEngine', value);
+            render();
+          },
+        }),
+        h('span', null, h('strong', null, title), h('span', { class: 'help' }, desc), extra));
+    status.id = 'stt-status';
+    append(wrap, [
+      option('browser', 'Browser speech recognition', Listener.supported
+        ? 'Fast and accurate. In Chrome and Edge your voice is sent to Google or Microsoft to be turned into text (free, no account or key).'
+        : 'Not available in this browser. Use Chrome or Edge, or the private option below.'),
+      engine === 'browser' ? select('sttLang', 'Language and accent', [
+        ['en-GB', 'English (UK)'],
+        ['en-US', 'English (US)'],
+        ['en-IE', 'English (Ireland)'],
+        ['en-AU', 'English (Australia)'],
+        ['en-IN', 'English (India)'],
+      ]) : null,
+      option('whisper', 'Private, on this device',
+        `Uses the open Whisper model (MIT licence), downloaded once (about ${WHISPER_SIZE_MB} MB). Nothing you say leaves your device. English only, and a second or two slower.`,
+        cached ? h('button', {
+          class: 'btn', style: 'margin-top:8px', onclick: async (e: Event) => {
+            e.preventDefault();
+            await deleteWhisper();
+            if (settings.get('sttEngine') === 'whisper') settings.set('sttEngine', 'browser');
+            toast('Removed the speech model from this device');
+            render();
+          },
+        }, 'Remove download') : null),
+      status,
+      h('div', { class: 'help' }, 'Nothing is ever sent anywhere by learnboard itself.'),
+    ]);
+  };
+  render();
+  return wrap;
 }

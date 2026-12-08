@@ -1,6 +1,7 @@
 import type { MathRecognizer } from './convert';
 import { decodeByteLevel } from './bytelevel';
 import { tidyLatex } from './tidy';
+import { cachedFetch, isCached } from '../core/modelCache';
 
 /**
  * Handwriting → LaTeX using Pix2Text-MFR 1.5 (MIT licence, by breezedeus), a TrOCR-style
@@ -10,41 +11,10 @@ import { tidyLatex } from './tidy';
  */
 
 const REPO = 'https://huggingface.co/breezedeus/pix2text-mfr-1.5/resolve/main/';
-const CACHE = 'learnboard-models-v1';
 export const MFR_SIZE_MB = 120;
 const SIZE = 384;
-
-async function cachedFetch(url: string, onProgress?: (loaded: number, total: number) => void): Promise<ArrayBuffer> {
-  const cache = 'caches' in self ? await caches.open(CACHE) : null;
-  const hit = await cache?.match(url);
-  if (hit) return hit.arrayBuffer();
-  const res = await fetch(url);
-  if (!res.ok || !res.body) throw new Error(`Download failed (${res.status})`);
-  const total = Number(res.headers.get('content-length')) || 0;
-  const reader = res.body.getReader();
-  const parts: Uint8Array[] = [];
-  let loaded = 0;
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    parts.push(value);
-    loaded += value.length;
-    onProgress?.(loaded, total);
-  }
-  const buf = new Uint8Array(loaded);
-  let o = 0;
-  for (const p of parts) {
-    buf.set(p, o);
-    o += p.length;
-  }
-  await cache?.put(url, new Response(buf, { headers: { 'content-type': 'application/octet-stream' } })).catch(() => {});
-  return buf.buffer;
-}
-
-export async function isMfrCached(): Promise<boolean> {
-  if (!('caches' in self)) return false;
-  const cache = await caches.open(CACHE);
-  return !!(await cache.match(REPO + 'encoder_model.onnx')) && !!(await cache.match(REPO + 'decoder_model.onnx'));
+export function isMfrCached(): Promise<boolean> {
+  return isCached([REPO + 'encoder_model.onnx', REPO + 'decoder_model.onnx']);
 }
 
 /** Image → normalised CHW float tensor data (stretched to 384×384, like the model's processor). */

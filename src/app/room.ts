@@ -55,6 +55,7 @@ import { openLessons, openSummary } from './lessonsDialog';
 import { brainFor } from '../tutor/brains';
 import { brainManager } from '../tutor/llm/manager';
 import { convertInkToMath } from '../handwriting/convert';
+import { WhisperEngine } from '../voice/whisper';
 
 export class Room {
   lesson!: Lesson;
@@ -655,6 +656,7 @@ export class Room {
       l.stop();
     });
 
+    l.setAlt(new WhisperEngine());
     l.on('state', (s) => {
       const on = s === 'listening';
       this.tiles.setMic(on);
@@ -670,6 +672,7 @@ export class Room {
     l.on('interim', (text) => {
       // In hands-free mode, ignore what the mic hears while the tutor is talking (it may be the tutor itself).
       if (settings.get('handsFree') && this.speaker.speaking) return;
+      if (!text) return this.captions.hide('user');
       this.captions.show('user', text, { interim: true });
     });
     l.on('final', (text) => {

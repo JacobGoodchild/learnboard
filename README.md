@@ -30,7 +30,8 @@ Live site: https://jacobgoodchild.github.io/learnboard/
 
 **Call**
 - Tutor and student tiles that glow when speaking, live captions, chat and transcript
-- Push-to-talk (hold the button or the **Q** key) or hands-free speech recognition
+- Push-to-talk (hold the button or the **Q** key) or hands-free speech recognition, using either the
+  browser's built-in recognition or a private on-device option (Whisper base.en, ~80 MB, after asking)
 - The tutor speaks with your browser's voices (picker and speed in Settings)
 - Lesson timer, lesson history, templates, end-of-lesson summary
 
@@ -60,8 +61,11 @@ speech and board actions (write maths, draw, circle, add notes, plot, start an a
 
 - Lessons are saved only in your browser (IndexedDB).
 - Browser speech recognition in Chrome and Edge sends your audio to Google or Microsoft to be
-  transcribed; Settings says so plainly. Typing always works instead.
-- The in-browser AI and handwriting models run on your device after downloading.
+  transcribed; Settings says so plainly. Choose "Private, on this device" in Settings → Voice to
+  keep your voice on your device instead. Typing always works too.
+- The in-browser AI, handwriting and private speech models run on your device after downloading.
+- Neural text-to-speech voices (e.g. Kokoro) were left out on purpose: they rely on espeak-ng,
+  which is GPL-licensed. The tutor uses your browser's own voices.
 
 ## Developing
 

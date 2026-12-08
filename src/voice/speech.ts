@@ -180,7 +180,7 @@ export interface ListenerEvents {
 
 export interface RecognitionEngine {
   supported: boolean;
-  start(): Promise<void>;
+  start(continuous?: boolean): Promise<void>;
   stop(): void;
 }
 
@@ -197,6 +197,19 @@ export class Listener extends Emitter<ListenerEvents> {
   private meter: MicMeter | null = null;
   /** Optional alternative engine (e.g. Whisper running locally). */
   alt: (RecognitionEngine & Emitter<ListenerEvents>) | null = null;
+
+  /** Use an alternative engine when Settings asks for it; its events come out of this listener. */
+  setAlt(engine: RecognitionEngine & Emitter<ListenerEvents>) {
+    this.alt = engine;
+    engine.on('interim', (t) => this.emit('interim', t));
+    engine.on('final', (t) => this.emit('final', t));
+    engine.on('error', (t) => {
+      this.emit('error', t);
+      this.wantOn = false;
+      this.alt?.stop();
+      this.setListening(false);
+    });
+  }
 
   static get supported() {
     return typeof window !== 'undefined' && !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
@@ -268,8 +281,9 @@ export class Listener extends Emitter<ListenerEvents> {
     if (this.alt && settings.get('sttEngine') === 'whisper') {
       this.continuous = continuous;
       this.wantOn = true;
-      await this.alt.start();
+      if (this.listening) return;
       this.setListening(true);
+      await this.alt.start(continuous);
       return;
     }
     if (!Listener.supported) {
