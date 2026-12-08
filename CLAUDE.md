@@ -34,7 +34,10 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
   src/voice/whisper*.ts), board maths in transcript. Ollama path verified with a fake local server (all actions OK).
 - Decision: Kokoro/Piper TTS skipped: phonemizer is espeak-ng (GPL-3.0). Browser voices only.
 
+- 23:25 Animations: transformations + normal distribution (more.ts, tested). Demo brain routes to all anims.
+  Summary: transcript download. Tablet (iPad Pro landscape + iPad Mini portrait) checked OK.
+
 ## Next
-- Polish, more animations, tablet checks, bug hunt.
+- Polish, bug hunt. WebLLM generation on SwiftShader: testing with llm2.cjs (scratchpad) against vite dev :5173.
 
 ## Known problems

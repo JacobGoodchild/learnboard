@@ -68,6 +68,7 @@ export function createWebLLMBrain(model: WebModel): TutorBrain & { modelId: stri
   const chat = async function* (input: TutorInput): AsyncGenerator<TutorStep> {
     // one generation at a time: wait for the previous turn to be interrupted
     await busy.catch(() => {});
+    if (!engine) throw new Error('the AI model has stopped. Reload the page, or choose it again in Settings → Tutor.');
     const messages = buildMessages(input.text, input.history, input.board);
     let release!: () => void;
     busy = new Promise<void>((r) => (release = r));
@@ -88,7 +89,16 @@ export function createWebLLMBrain(model: WebModel): TutorBrain & { modelId: stri
           if (t) yield t as string;
         }
       }
-      yield* streamToSteps(text(), input.signal);
+      try {
+        yield* streamToSteps(text(), input.signal);
+      } catch (e) {
+        const msg = (e as Error)?.message || String(e);
+        if (/GPU|device|Instance|mapAsync|lost/i.test(msg)) {
+          engine = null;
+          throw new Error('your graphics card stopped the AI model (it may have run out of memory). Reload the page, or pick a smaller model in Settings → Tutor.');
+        }
+        throw e;
+      }
       input.signal.removeEventListener('abort', onAbort);
     } finally {
       release();
