@@ -250,7 +250,7 @@ export class AnimationHost {
 
   /** The gallery for choosing an animation. */
   openGallery(onPick: (def: AnimationDef) => void) {
-    const d = dialog('Animations', { wide: true });
+    const d = dialog('Animations & tools', { wide: true });
     const th = themeFor(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
     const grid = h('div', { class: 'anim-grid' });
     for (const def of ANIMATIONS) {
@@ -279,7 +279,7 @@ export class AnimationHost {
       });
     }
     d.body.append(
-      h('p', { style: 'margin:0 0 14px;color:var(--text-2);font-size:14px' }, 'Drop an interactive animation onto the board. Select it to get its sliders; you can draw on top of it too.'),
+      h('p', { style: 'margin:0 0 14px;color:var(--text-2);font-size:14px' }, 'Drop an interactive animation or a measuring tool onto the board. Select an animation to get its sliders; you can draw on top of it too.'),
       grid,
     );
     d.foot.remove();
