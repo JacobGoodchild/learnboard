@@ -19,6 +19,7 @@
   --tutor: #d9962b;
   --tutor-soft: #fbf1df;
   --danger: #c43d2f;
+  --danger-solid: #c43d2f;
   --danger-soft: #fbe9e6;
   --ok: #2f8a57;
   --shadow-sm: 0 1px 2px rgba(25, 30, 40, 0.06), 0 1px 1px rgba(25, 30, 40, 0.04);
@@ -49,6 +50,7 @@
   --tutor: #f0b44c;
   --tutor-soft: rgba(240, 180, 76, 0.14);
   --danger: #ef6b5b;
+  --danger-solid: #cf4436;
   --danger-soft: rgba(239, 107, 91, 0.15);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.3);
@@ -128,6 +130,11 @@ button {
   font-size: 16.5px;
   letter-spacing: -0.01em;
   white-space: nowrap;
+}
+
+.brand h1 {
+  margin: 0;
+  font: inherit;
 }
 
 .brand-mark {
@@ -216,8 +223,8 @@ button {
 }
 
 .btn.danger {
-  background: var(--danger);
-  border-color: var(--danger);
+  background: var(--danger-solid);
+  border-color: var(--danger-solid);
   color: #fff;
 }
 
@@ -267,7 +274,7 @@ button {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--danger);
+  background: var(--danger-solid);
   border: 2px solid var(--surface);
 }
 
@@ -697,7 +704,7 @@ button {
 }
 
 .tile .mic.off {
-  background: var(--danger);
+  background: var(--danger-solid);
 }
 
 .tile .status {
@@ -1119,7 +1126,7 @@ button {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--danger);
+  background: var(--danger-solid);
   animation: think 2s infinite;
 }
 
@@ -1149,7 +1156,7 @@ button {
 }
 
 .end-btn {
-  background: var(--danger);
+  background: var(--danger-solid);
   color: #fff;
   border: 0;
   height: 40px;

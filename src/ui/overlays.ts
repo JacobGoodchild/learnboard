@@ -115,6 +115,16 @@ export interface DialogHandle {
   close: () => void;
 }
 
+let labelSeq = 0;
+function linkLabels(root: HTMLElement) {
+  for (const label of root.querySelectorAll<HTMLLabelElement>('.field > label:not([for])')) {
+    const control = label.parentElement!.querySelector<HTMLElement>('input, select, textarea');
+    if (!control || label.contains(control)) continue;
+    if (!control.id) control.id = `lb-field-${++labelSeq}`;
+    label.htmlFor = control.id;
+  }
+}
+
 export function dialog(
   title: string,
   opts: { wide?: boolean; onClose?: () => void; dismissable?: boolean } = {},
@@ -142,11 +152,16 @@ export function dialog(
   };
   document.addEventListener('keydown', key, true);
   document.body.append(scrim);
+  // tie each field's label to its control, so screen readers announce it (content is added after this returns)
+  const link = () => linkLabels(el);
+  const mo = new MutationObserver(link);
+  mo.observe(el, { childList: true, subtree: true });
   let closed = false;
   function close() {
     if (closed) return;
     closed = true;
     document.removeEventListener('keydown', key, true);
+    mo.disconnect();
     scrim.remove();
     opts.onClose?.();
   }

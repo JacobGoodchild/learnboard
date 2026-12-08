@@ -198,7 +198,7 @@ export class Room {
     }) as HTMLInputElement;
 
     this.boardArea = h('div', { class: 'board-area' }, h('div', { class: 'board-host' }), h('div', { class: 'dropzone' }, 'Drop an image or PDF to put it on the board'));
-    const stage = h('div', { class: 'stage' }, this.boardArea, this.chat.el);
+    const stage = h('main', { class: 'stage' }, this.boardArea, this.chat.el);
     const top = h('header', { class: 'topbar' });
     const call = h('footer', { class: 'callbar' });
     this.root.append(h('div', { class: 'app' }, top, stage, call));
@@ -223,7 +223,7 @@ export class Room {
     this.statusEl = h('span', { class: 'status-pill hide-narrow' }, h('span', { class: 'dot' }), 'Saved');
 
     top.append(
-      h('div', { class: 'brand' }, h('span', { class: 'brand-mark' }, icon(Sparkles, 16, 2.2)), h('span', { class: 'name' }, 'Learnboard')),
+      h('div', { class: 'brand' }, h('span', { class: 'brand-mark' }, icon(Sparkles, 16, 2.2)), h('h1', { class: 'name' }, 'Learnboard')),
       this.titleInput,
       h('div', { class: 'spacer' }),
       this.statusEl,
@@ -279,10 +279,10 @@ export class Room {
       this.tickTimer(false);
     } }, h('span', { class: 'rec' }), h('span', { class: 't' }, '00:00'));
     const brainName = h('span', { class: 'status-pill hide-narrow brain-name' });
-    this.micBtn = h('button', { class: 'call-btn mic', 'aria-label': 'Microphone', 'data-tip': 'Hold to talk, or click to start and stop  (hold Q)' }, icon(MicOff, 21), h('span', { class: 'lbl' }, 'Talk')) as HTMLButtonElement;
+    this.micBtn = h('button', { class: 'call-btn mic', 'aria-label': 'Talk', 'data-tip': 'Hold to talk, or click to start and stop  (hold Q)' }, icon(MicOff, 21), h('span', { class: 'lbl' }, 'Talk')) as HTMLButtonElement;
     this.handsFreeBtn = h('button', { class: 'call-btn', 'aria-label': 'Hands-free', 'data-tip': 'Hands-free: just talk, no button', onclick: () => settings.set('handsFree', !settings.get('handsFree')) }, icon(AudioLines, 21), h('span', { class: 'lbl' }, 'Hands-free')) as HTMLButtonElement;
     const capBtn = h('button', { class: 'call-btn', 'aria-label': 'Captions', 'data-tip': 'Live captions', onclick: () => settings.set('captions', !settings.get('captions')) }, icon(CaptionsIcon, 21), h('span', { class: 'lbl' }, 'Captions'));
-    const voiceBtn = h('button', { class: 'call-btn', 'aria-label': 'Tutor voice', 'data-tip': 'Tutor speaks out loud', onclick: () => settings.set('ttsEnabled', !settings.get('ttsEnabled')) });
+    const voiceBtn = h('button', { class: 'call-btn', 'aria-label': 'Voice on', 'data-tip': 'Tutor speaks out loud', onclick: () => settings.set('ttsEnabled', !settings.get('ttsEnabled')) });
     this.chatBtn = h('button', { class: 'call-btn', 'aria-label': 'Chat', 'data-tip': 'Chat & transcript', onclick: () => this.chat.setOpen(!this.chat.open) }, icon(MessageSquareText, 21), h('span', { class: 'lbl' }, 'Chat')) as HTMLButtonElement;
     const endBtn = h('button', { class: 'end-btn', onclick: () => this.endLesson() }, icon(PhoneOff, 18), h('span', { class: 'hide-narrow' }, 'End lesson'));
     call.append(
@@ -298,6 +298,7 @@ export class Room {
       clear(voiceBtn);
       voiceBtn.append(icon(settings.get('ttsEnabled') ? Volume2 : VolumeX, 21), h('span', { class: 'lbl' }, settings.get('ttsEnabled') ? 'Voice on' : 'Voice off'));
       voiceBtn.classList.toggle('active', settings.get('ttsEnabled'));
+      voiceBtn.setAttribute('aria-label', settings.get('ttsEnabled') ? 'Voice on' : 'Voice off');
       brainName.textContent = '';
       brainName.append(h('span', { class: 'dot', style: { background: 'var(--tutor)' } }), this.tutor.brain.name);
       clear(themeBtn);
@@ -674,7 +675,9 @@ export class Room {
       this.tiles.setMic(on);
       this.micBtn.classList.toggle('live', on);
       clear(this.micBtn);
-      this.micBtn.append(icon(on ? Mic : MicOff, 21), h('span', { class: 'lbl' }, on ? (settings.get('handsFree') ? 'Listening' : 'Listening…') : 'Talk'));
+      const micLabel = on ? (settings.get('handsFree') ? 'Listening' : 'Listening…') : 'Talk';
+      this.micBtn.append(icon(on ? Mic : MicOff, 21), h('span', { class: 'lbl' }, micLabel));
+      this.micBtn.setAttribute('aria-label', micLabel);
       if (!on) this.tiles.setUserSpeaking(false);
     });
     l.on('level', (v) => {
