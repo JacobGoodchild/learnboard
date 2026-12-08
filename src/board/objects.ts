@@ -4,7 +4,8 @@ import { parseGraph, type ParsedGraph } from '../math/expr';
 import { svgToDataUrl, texToSvg } from '../math/tex';
 
 /** Properties every board object carries in saved JSON. */
-FabricObject.customProperties = ['oid', 'kind', 'author', 'locked'];
+const BASE_PROPS = ['oid', 'kind', 'author', 'locked'];
+FabricObject.customProperties = BASE_PROPS;
 
 const MATH_RENDER_SCALE = 3;
 
@@ -14,7 +15,7 @@ const MATH_RENDER_SCALE = 3;
 
 export class InkStroke extends FabricObject {
   static type = 'InkStroke';
-  static customProperties = ['points', 'size', 'thinning', 'simulatePressure', 'highlighter'];
+  static customProperties = [...BASE_PROPS, 'points', 'size', 'thinning', 'simulatePressure', 'highlighter'];
   declare points: number[];
   declare size: number;
   declare thinning: number;
@@ -125,7 +126,7 @@ export class InkStroke extends FabricObject {
 
 export class MathObject extends FabricImage {
   static type = 'MathObject';
-  static customProperties = ['latex', 'mathColor', 'mathSize'];
+  static customProperties = [...BASE_PROPS, 'latex', 'mathColor', 'mathSize'];
   declare latex: string;
   declare mathColor: string;
   declare mathSize: number;
@@ -177,7 +178,7 @@ function loadImg(url: string): Promise<HTMLImageElement> {
 
 export class BoardImage extends FabricImage {
   static type = 'BoardImage';
-  static customProperties = ['assetId', 'pdfName', 'pdfPage'];
+  static customProperties = [...BASE_PROPS, 'assetId', 'pdfName', 'pdfPage'];
   declare assetId?: string;
 }
 
@@ -187,7 +188,7 @@ export class BoardImage extends FabricImage {
 
 export class LineShape extends FabricObject {
   static type = 'LineShape';
-  static customProperties = ['x1', 'y1', 'x2', 'y2', 'arrowEnd', 'arrowStart', 'dashed'];
+  static customProperties = [...BASE_PROPS, 'x1', 'y1', 'x2', 'y2', 'arrowEnd', 'arrowStart', 'dashed'];
   declare x1: number;
   declare y1: number;
   declare x2: number;
@@ -282,7 +283,7 @@ export interface GraphFn {
 
 export class GraphObject extends FabricObject {
   static type = 'GraphObject';
-  static customProperties = ['fns', 'xMin', 'xMax', 'yMin', 'yMax', 'showGrid', 'axisColor', 'gridColor', 'labelAxes'];
+  static customProperties = [...BASE_PROPS, 'fns', 'xMin', 'xMax', 'yMin', 'yMax', 'showGrid', 'axisColor', 'gridColor', 'labelAxes'];
   declare fns: GraphFn[];
   declare xMin: number;
   declare xMax: number;
@@ -480,7 +481,7 @@ export function niceStep(range: number, maxTicks: number) {
 
 export class StickyNote extends Textbox {
   static type = 'StickyNote';
-  static customProperties = ['noteColor'];
+  static customProperties = [...BASE_PROPS, 'noteColor'];
   declare noteColor: string;
 
   constructor(text: string, options: Record<string, any> = {}) {
@@ -523,7 +524,7 @@ export class StickyNote extends Textbox {
 
 export class EmbedObject extends FabricObject {
   static type = 'EmbedObject';
-  static customProperties = ['animId', 'params'];
+  static customProperties = [...BASE_PROPS, 'animId', 'params'];
   declare animId: string;
   declare params: Record<string, number>;
   /** Set by the animation host to draw the live frame. */

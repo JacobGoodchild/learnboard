@@ -933,6 +933,7 @@ export class Board extends Emitter<BoardEvents> {
       fill: opts.color ?? this.style.color,
       lineHeight: 1.3,
       kind: 'text',
+      author: 'user',
       ...opts,
     } as any);
     this.canvas.add(tb);
