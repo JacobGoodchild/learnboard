@@ -655,7 +655,7 @@ button {
 .tile .avatar {
   position: absolute;
   left: 50%;
-  top: 45%;
+  top: 41%;
   transform: translate(-50%, -50%);
   width: 56px;
   height: 56px;
@@ -768,13 +768,21 @@ button {
 }
 
 .tiles.minimised .tile .avatar {
-  width: 40px;
-  height: 40px;
+  top: 36%;
+  width: 32px;
+  height: 32px;
 }
 
 .tiles.minimised .tile .avatar svg {
-  width: 20px;
-  height: 20px;
+  width: 17px;
+  height: 17px;
+}
+
+.tiles.minimised .tile .name {
+  left: 6px;
+  bottom: 6px;
+  font-size: 11.5px;
+  padding: 2px 7px 2px 5px;
 }
 
 .tiles .tiles-toggle {
@@ -1713,6 +1721,11 @@ input[type='range'] {
   .tile {
     width: 150px;
     height: 96px;
+  }
+  .tile .avatar {
+    top: 40%;
+    width: 44px;
+    height: 44px;
   }
   .hide-narrow {
     display: none !important;
