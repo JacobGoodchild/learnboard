@@ -31,6 +31,7 @@ import {
   LocateOff,
 } from 'lucide';
 import { AnimationHost } from '../animations/host';
+import { getAnimation } from '../animations/library';
 import { Board, type Tool } from '../board/board';
 import { MathObject, GraphObject, InkStroke } from '../board/objects';
 import type { Background } from '../board/paper';
@@ -496,7 +497,9 @@ export class Room {
 
   insertAnimation(id: string) {
     const obj = this.anims.insert(id);
-    if (obj) this.board.add(obj, { select: true });
+    if (!obj) return;
+    if (!getAnimation(id)?.tool) this.board.findFreeSpot(obj);
+    this.board.add(obj, { select: true });
   }
 
   async insertFile(file?: File | null, at?: Point) {

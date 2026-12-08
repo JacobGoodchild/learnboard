@@ -227,6 +227,9 @@ export function createDemoBrain(): TutorBrain {
       else if (/unit circle|trig|sine|cosine/.test(t)) yield* lessonUnitCircle();
       else if (/check|done|finished|marked/.test(t)) yield* check(input, practice);
       else if (/hint|stuck|help me/.test(t)) yield* practice.hint();
+      else if (/newton|raphson|iterat/.test(t)) yield* anim('newton-raphson', 'Newton–Raphson', 'Each tangent meets the x axis at the next estimate. Move the start point and add steps: near a root the estimates close in very fast.')();
+      else if (/binomial/.test(t)) yield* anim('binomial', 'the binomial distribution', 'Change n and p, and pick k. The blue bars add up to the probability shown at the top right.')();
+      else if (/maclaurin|taylor|series expansion|power series/.test(t)) yield* anim('maclaurin', 'a Maclaurin series', 'The dashed curve is the polynomial. Add more terms and watch it hug the real curve further and further from zero.')();
       else if (/complex|argand/.test(t)) yield* anim('argand', 'an Argand diagram', 'Drag the sliders to change z and w. Watch how multiplying complex numbers adds their arguments and multiplies their moduli.')();
       else if (/shm|harmonic|spring|pendulum|oscillat/.test(t)) yield* anim('shm', 'simple harmonic motion', 'The mass oscillates on the spring, and the graph shows displacement against time. Change the amplitude, frequency and damping to see what happens.')();
       else if (/field/.test(t)) yield* anim('fields', 'electric field lines', 'Field lines start on positive charges and end on negative ones. Change the charges to see how the field changes.')();
