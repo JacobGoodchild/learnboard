@@ -116,12 +116,51 @@ export function svgToDataUrl(svg: string): string {
   return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
 }
 
-/** Check TeX quickly using KaTeX (sync) — returns an error message or null. */
+/** Check TeX quickly using KaTeX (sync) — returns a plain-English problem or null. */
 export function texError(tex: string): string | null {
   try {
     katex.renderToString(tex, { throwOnError: true, strict: false });
     return null;
   } catch (e) {
-    return (e as Error).message.replace(/^KaTeX parse error: /, '');
+    return friendlyTexError((e as Error).message);
   }
+}
+
+/** Turn a KaTeX parse error into something a student can act on. */
+export function friendlyTexError(message: string): string {
+  const m = message.replace(/^KaTeX parse error: /, '');
+  let r: RegExpExecArray | null;
+  if ((r = /^Undefined control sequence: (\\\w+)/.exec(m))) return `${r[1]} isn't a command I know. Check the spelling.`;
+  if (/expected '\}'/.test(m) || /^Expected '\}'/.test(m)) return 'A { is missing its closing }.';
+  if (/^Expected 'EOF', got '\}'/.test(m)) return 'There is a } without a matching {.';
+  if (/^Expected '\\right'/.test(m)) return '\\left needs a matching \\right (use \\right. for an invisible one).';
+  if (/^Expected 'EOF', got '\\right'/.test(m)) return '\\right needs a matching \\left before it.';
+  if ((r = /^Expected group after '(.)'/.exec(m))) return `Something needs to follow ${r[1]}, for example x${r[1]}{2}.`;
+  if (/^Expected 'EOF', got '&'/.test(m)) return '& only works inside an aligned block or matrix.';
+  return m.replace(/ at (position \d+|end of input):.*$/s, '.');
+}
+
+/** Close unbalanced braces and \left…\right pairs, the slips language models make most. */
+export function repairTex(tex: string): string {
+  let out = '';
+  let depth = 0;
+  for (let i = 0; i < tex.length; i++) {
+    const ch = tex[i];
+    if (ch === '\\') {
+      out += ch + (tex[i + 1] ?? '');
+      i++;
+      continue;
+    }
+    if (ch === '{') depth++;
+    if (ch === '}') {
+      if (depth === 0) continue; // drop a stray closing brace
+      depth--;
+    }
+    out += ch;
+  }
+  out += '}'.repeat(depth);
+  const lefts = (out.match(/\\left\b/g) ?? []).length;
+  const rights = (out.match(/\\right\b/g) ?? []).length;
+  if (lefts > rights) out += '\\right.'.repeat(lefts - rights);
+  return out;
 }

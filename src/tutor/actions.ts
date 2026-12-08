@@ -3,6 +3,7 @@ import type { Board } from '../board/board';
 import { GraphObject, InkStroke, LineShape, MathObject, StickyNote, EmbedObject } from '../board/objects';
 import { inkColorFor } from '../board/paper';
 import { sleep } from '../core/events';
+import { repairTex } from '../math/tex';
 import type { BoardAction, BoardSummary, Place, Pt, Rect } from './types';
 
 export interface ActionHooks {
@@ -117,7 +118,20 @@ export class TutorHands {
       case 'write_latex': {
         const p = this.place(a.at);
         const color = a.color ?? this.ink;
-        const obj = await MathObject.create(a.latex, { color, size: a.size ?? 32 });
+        let obj: MathObject;
+        try {
+          obj = await MathObject.create(a.latex, { color, size: a.size ?? 32 });
+        } catch {
+          try {
+            obj = await MathObject.create(repairTex(a.latex), { color, size: a.size ?? 32 });
+          } catch {
+            // still broken: show the working as text rather than lose it
+            const tb = b.addText(a.latex, p.x, p.y, false, { color, fontSize: 22, width: 520, author: 'tutor' });
+            this.register(tb, a.id);
+            this.advance(tb);
+            break;
+          }
+        }
         obj.setPositionByOrigin(new Point(p.x, p.y), 'left', 'top');
         this.register(obj, a.id);
         await this.fadeIn(obj);
