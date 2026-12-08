@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import katex from 'katex';
+import { TOPICS, assignments, makeQuestion, numbers, poly, topicFromText } from './practice';
+
+/** Small repeatable random numbers so failures can be reproduced. */
+function seeded(seed: number) {
+  return () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+}
+
+const renders = (tex: string) => katex.renderToString(tex, { throwOnError: true, strict: false });
+
+describe('practice questions', () => {
+  it('writes polynomials tidily', () => {
+    expect(poly([[1, 2], [-5, 1], [6, 0]])).toBe('x^{2} - 5x + 6');
+    expect(poly([[-1, 2], [0, 1], [1, 0]])).toBe('-x^{2} + 1');
+  });
+
+  it('reads answers in many styles', () => {
+    expect(assignments('x = 3 or x = -2').map((a) => a.value)).toEqual([3, -2]);
+    expect(assignments('$x=\\frac{1}{2}$')[0].value).toBe(0.5);
+    expect(numbers('(2, −3)')).toEqual([2, -3]);
+    expect(numbers('3/4')).toEqual([0.75]);
+  });
+
+  it('finds topics from what the student says', () => {
+    expect(topicFromText('give me a differentiation question')).toBe('differentiate');
+    expect(topicFromText('practice simultaneous equations')).toBe('simultaneous');
+    expect(topicFromText('hello')).toBeNull();
+  });
+
+  for (const t of TOPICS) {
+    it(`${t.name}: renders, and marks its own answer right`, () => {
+      const rnd = seeded(t.id.length * 97);
+      for (let n = 0; n < 40; n++) {
+        const q = makeQuestion(t.id, rnd);
+        renders(q.latex);
+        q.solution.forEach(renders);
+        const last = q.solution[q.solution.length - 1];
+        expect(q.check(last), `${q.latex} → ${last}`).toBe('right');
+        expect(q.check('no idea')).toBe('unclear');
+      }
+    });
+  }
+
+  it('gives part marks and spots wrong answers', () => {
+    const rnd = seeded(5);
+    const q = makeQuestion('quadratic', rnd);
+    const [r1, r2] = assignments(q.solution[2]).map((a) => a.value);
+    expect(q.check(`x = ${r1}`)).toBe('partly');
+    expect(q.check(`x = ${r1 + 100}, x = ${r2 + 100}`)).toBe('wrong');
+    expect(q.check(`${r2} and ${r1}`)).toBe('right');
+
+    const d = makeQuestion('differentiate', rnd);
+    const right = d.solution[1].split('=')[1];
+    expect(d.check(`dy/dx = ${right}`)).toBe('right');
+    expect(d.check(`${right} + 1`)).toBe('wrong');
+
+    const s = makeQuestion('simultaneous', rnd);
+    const [x, y] = assignments(s.solution[2]).map((a) => a.value);
+    expect(s.check(`y = ${y}, x = ${x}`)).toBe('right');
+    expect(s.check(`x = ${x}, y = ${y + 1}`)).toBe('partly');
+  });
+});
