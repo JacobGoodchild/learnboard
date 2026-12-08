@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="description" content="Learnboard: an online tutoring room with a big whiteboard, instant maths and a friendly tutor." />
+    <meta name="theme-color" content="#f6f5f1" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>Learnboard</title>
+    <script>
+      // Apply the saved theme before first paint to avoid a flash.
+      try {
+        const s = JSON.parse(localStorage.getItem('lb.settings') || '{}');
+        const t = s.theme || 'system';
+        const dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>Learnboard needs JavaScript turned on.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
