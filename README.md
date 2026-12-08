@@ -18,6 +18,7 @@ Live site: https://jacobgoodchild.github.io/learnboard/
 - Plain, squared, dotted and graph paper; light or dark paper
 - Multiple pages with thumbnails
 - Insert images and PDFs (choose which pages); export the board as PNG or PDF
+- See-through protractor and ruler (in the animations gallery) to measure on the board
 - Laser pointer; autosave to the browser
 
 **Maths**

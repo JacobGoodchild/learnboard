@@ -59,6 +59,13 @@ export class AnimationHost {
     const hh = obj.height;
     const th = themeFor(this.board.paper);
     ctx.save();
+    if (def?.tool) {
+      ctx.translate(-w / 2, -hh / 2);
+      ctx.scale(w / def.width, hh / def.height);
+      def.draw(ctx, def.width, def.height, 0, {}, th);
+      ctx.restore();
+      return;
+    }
     // card background so the animation reads as one object
     ctx.fillStyle = th.paper;
     ctx.strokeStyle = th.dark ? 'rgba(255,255,255,0.12)' : 'rgba(30,40,60,0.14)';
@@ -145,8 +152,8 @@ export class AnimationHost {
 
   showControls(obj: EmbedObject) {
     const def = getAnimation(obj.animId);
-    if (!def) return;
     this.hideControls();
+    if (!def || def.tool) return;
     this.ctlFor = obj;
     const s = this.st(obj);
     this.sliders.clear();

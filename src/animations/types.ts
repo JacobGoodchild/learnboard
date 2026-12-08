@@ -24,7 +24,9 @@ export interface AnimTheme {
 export interface AnimationDef {
   id: string;
   title: string;
-  subject: 'Maths' | 'Further Maths' | 'Physics';
+  subject: 'Maths' | 'Further Maths' | 'Physics' | 'Tools';
+  /** A see-through measuring tool rather than a framed animation. */
+  tool?: boolean;
   description: string;
   width: number;
   height: number;

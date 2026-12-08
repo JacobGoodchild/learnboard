@@ -1,3 +1,4 @@
+import { getAnimation } from '../animations/library';
 import { parseGraph } from '../math/expr';
 import {
   ArrowDownToLine,
@@ -276,7 +277,7 @@ export function buildOptionsBar(board: Board, actions: RailActions) {
         bar.append(sep());
       }
       if (single instanceof GraphObject) bar.append(btn('Edit graph', Pencil, () => board.emit('editGraph', single)), sep());
-      if (single instanceof EmbedObject) bar.append(btn('Controls', Pencil, () => board.emit('embedDblClick', single)), sep());
+      if (single instanceof EmbedObject && !getAnimation(single.animId)?.tool) bar.append(btn('Controls', Pencil, () => board.emit('embedDblClick', single)), sep());
       if (sel.some((o) => o instanceof InkStroke && !o.highlighter)) {
         bar.append(btn('To maths', WandSparkles, actions.convertInk, 'Turn handwriting into LaTeX'), sep());
       }
