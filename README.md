@@ -20,6 +20,8 @@ Live site: https://jacobgoodchild.github.io/learnboard/
 - Insert images and PDFs (choose which pages); export the board as PNG or PDF
 - See-through protractor and ruler (in the animations gallery) to measure on the board
 - Laser pointer; autosave to the browser
+- Installable: use your browser's "Install app" or "Add to Home Screen". After the first visit it
+  opens without the internet (AI models need to be downloaded once while online)
 
 **Maths**
 - Type LaTeX with a live preview and quick-insert buttons; it lands on the board as a sharp,
