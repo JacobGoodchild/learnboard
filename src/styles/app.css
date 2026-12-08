@@ -1315,6 +1315,7 @@ button {
   color: var(--text);
 }
 
+.help,
 .field .help {
   font-size: 13px;
   color: var(--text-2);

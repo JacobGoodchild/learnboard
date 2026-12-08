@@ -75,7 +75,7 @@ function voice(el: HTMLElement, room: Room) {
       voice(el, room);
     }, { once: true });
   }
-  const rateOut = h('output', { style: 'font-weight:600' }, settings.get('ttsRate').toFixed(2) + '×');
+  const rateOut = h('output', { style: 'font-weight:600;flex:none' }, settings.get('ttsRate').toFixed(2) + '×');
   const rate = h('input', {
     type: 'range', min: '0.6', max: '1.6', step: '0.05', value: String(settings.get('ttsRate')),
     oninput: () => {
