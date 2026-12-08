@@ -48,6 +48,9 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
   Verified: server stopped, reload still opens the app. Tile avatar/label overlap fixed.
 - 22:55 BUG FIXED: subclass customProperties replaced the base list, so author/oid were lost on reload
   (objects.test.ts guards it). Typed text now author 'user'. Friendly Ollama-unreachable message.
+- 23:15 a11y pass (axe clean except intentional user-scalable=no), plain-English LaTeX errors + repairTex for AI output,
+  parser accepts \[ \] / \( \) / ```latex, graph key (texToPlain), spoken maths upgrades,
+  practice questions without AI (src/tutor/practice.ts, 6 topics, auto-marking typed/handwritten) wired into demo brain.
 
 ## Next
 - Polish, bug hunt.
