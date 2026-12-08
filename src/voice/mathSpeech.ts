@@ -34,19 +34,39 @@ function readGroup(s: string, i: number): [string, number] {
   return [s.slice(i + 1), s.length];
 }
 
-const simple = (t: string) => /^[a-zA-Z0-9.]$|^\d+$/.test(t.trim());
+const simple = (t: string) => /^[a-zA-Z0-9.]$|^\d+$|^\\[a-zA-Z]+$/.test(t.trim());
+
+const SETS: Record<string, string> = { R: 'the real numbers', N: 'the natural numbers', Z: 'the integers', Q: 'the rational numbers', C: 'the complex numbers' };
+const FUNCTION_WORDS = new Set(['sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'arcsin', 'arccos', 'arctan', 'ln', 'log', 'exp']);
 
 export function latexToSpeech(tex: string): string {
   let s = tex;
   let out = '';
   let i = 0;
+  let afterFunction = false; // just read sin, log, ... so "(" means "of"
+  let inMod = false;
   while (i < s.length) {
     const c = s[i];
+    const wasFunction = afterFunction;
+    if (c !== ' ') afterFunction = false;
     if (c === '\\') {
       const m = /^\\([a-zA-Z]+|.)/.exec(s.slice(i))!;
       const name = m[1];
       i += m[0].length;
-      if (name === 'frac' || name === 'dfrac' || name === 'tfrac') {
+      if ((name === 'log' || name === 'ln') && s[i] === '_') {
+        const [base, j] = readGroup(s, i + 1);
+        i = j;
+        out += ` log base ${latexToSpeech(base)} of `;
+      } else if (name === 'binom') {
+        const [a, j] = readGroup(s, i);
+        const [b, k] = readGroup(s, j);
+        i = k;
+        out += ` ${latexToSpeech(a)} choose ${latexToSpeech(b)} `;
+      } else if (name === 'mathbb') {
+        const [a, j] = readGroup(s, i);
+        i = j;
+        out += ` ${SETS[a] ?? a} `;
+      } else if (name === 'frac' || name === 'dfrac' || name === 'tfrac') {
         const [a, j] = readGroup(s, i);
         const [b, k] = readGroup(s, j);
         i = k;
@@ -65,7 +85,7 @@ export function latexToSpeech(tex: string): string {
         } else {
           const [a, j] = readGroup(s, i);
           i = j;
-          out += ` root ${latexToSpeech(a)} `;
+          out += simple(a) ? ` root ${latexToSpeech(a)} ` : ` the square root of ${latexToSpeech(a)}, `;
         }
       } else if (name === 'int') {
         out += ' the integral ';
@@ -105,9 +125,28 @@ export function latexToSpeech(tex: string): string {
         out += ' ';
       } else if (name === '\\') {
         out += ', ';
+      } else if (name === '|') {
+        out += ' norm ';
       } else {
         out += ` ${WORDS[name] ?? name} `;
+        if (FUNCTION_WORDS.has(name)) afterFunction = true;
       }
+    } else if (c === '|') {
+      // a pair of bars is a modulus; a lone bar (as in P(A|B)) means "given"
+      if (inMod) {
+        out += ', ';
+        inMod = false;
+      } else if (s.indexOf('|', i + 1) >= 0) {
+        out += ' mod ';
+        inMod = true;
+      } else out += ' given ';
+      i++;
+    } else if (c === '(' && (wasFunction || /(^|[^a-zA-Z\\])[fghPE]'*$/.test(s.slice(0, i)))) {
+      out += ' of ';
+      i++;
+    } else if (c === ')' && s[i + 1] === '^') {
+      out += ', all ';
+      i++;
     } else if (c === '^') {
       const [a, j] = readGroup(s, i + 1);
       i = j;
@@ -117,7 +156,7 @@ export function latexToSpeech(tex: string): string {
       else if (a === '-1') out += ' inverse ';
       else if (a === 'T') out += ' transpose ';
       else if (a === '*' || a === '\\ast') out += ' star ';
-      else if (simple(a)) out += ` to the ${a} `;
+      else if (simple(a)) out += ` to the power ${latexToSpeech(a)} `;
       else out += ` to the power ${latexToSpeech(a)}, `;
     } else if (c === '_') {
       const [a, j] = readGroup(s, i + 1);
