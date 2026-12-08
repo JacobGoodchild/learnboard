@@ -51,7 +51,7 @@ import { Listener, Speaker } from '../voice/speech';
 import { choosePdfPages, downloadUrl, pickFile, renderPdf, safeName, storeBlob } from './files';
 import { TutorController } from './tutorController';
 import { openSettings } from './settingsDialog';
-import { maybeWelcome } from './welcome';
+import { isFirstVisit, showWelcome } from './welcome';
 import { openLessons, openSummary } from './lessonsDialog';
 import { brainFor } from '../tutor/brains';
 import { brainManager } from '../tutor/llm/manager';
@@ -144,19 +144,24 @@ export class Room {
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.applyTheme());
 
     const saved = await lessons.loadCurrent();
-    await this.openLesson(saved ?? newLesson(settings.get('defaultBackground')), !saved);
+    const first = isFirstVisit();
+    // on a first visit the welcome card comes first; the tutor greets once it is closed
+    await this.openLesson(saved ?? newLesson(settings.get('defaultBackground')), !saved, !first);
     setInterval(() => this.tickTimer(), 1000);
     this.applyBrainSetting(false);
     brainManager.restore();
     window.addEventListener('beforeunload', () => this.save());
-    maybeWelcome({
-      demo: () => this.tutor.ask('Start the demo lesson'),
-      settings: () => openSettings(this, 'Tutor'),
-    });
+    if (first) {
+      showWelcome({
+        demo: () => this.tutor.ask('Start the demo lesson'),
+        settings: () => openSettings(this, 'Tutor'),
+        closed: () => this.tutor.greet(),
+      });
+    }
     document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && this.save());
   }
 
-  async openLesson(lesson: Lesson, fresh = false) {
+  async openLesson(lesson: Lesson, fresh = false, greet = true) {
     this.tutor?.interrupt();
     if (this.lesson && this.lesson.id !== lesson.id) await this.save();
     this.lesson = lesson;
@@ -172,7 +177,7 @@ export class Room {
     if (!lesson.pages[lesson.pageIndex]?.thumb) this.thumbSoon();
     if (fresh) {
       await this.save();
-      setTimeout(() => this.tutor.greet(), 600);
+      if (greet) setTimeout(() => this.tutor.greet(), 600);
     }
   }
 
