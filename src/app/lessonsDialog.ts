@@ -174,7 +174,7 @@ export async function openSummary(room: Room) {
     summaryText,
   );
   d.foot.append(
-    h('button', { class: 'btn', onclick: () => { d.close(); room.exportPdf(); } }, 'Download as PDF'),
+    h('button', { class: 'btn', onclick: () => { d.close(); room.exportPdf(true); } }, 'Download notes (PDF)'),
     h('button', { class: 'btn', onclick: () => downloadTranscript(L) }, 'Download transcript'),
     h('button', { class: 'btn', onclick: () => { L.ended = false; d.close(); } }, 'Keep going'),
     h('button', { class: 'btn primary', onclick: async () => { d.close(); await openLessons(room); } }, 'New lesson'),

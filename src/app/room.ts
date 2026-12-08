@@ -542,7 +542,8 @@ export class Room {
   private exportMenu(anchor: HTMLElement) {
     popover(anchor, menu([
       { label: 'This page as PNG', icon: FileImage, run: () => this.exportPng() },
-      { label: 'Whole lesson as PDF', icon: FileText, run: () => this.exportPdf() },
+      { label: 'Lesson notes as PDF (board + chat)', icon: FileText, run: () => this.exportPdf(true) },
+      { label: 'Board pages only as PDF', icon: FileText, run: () => this.exportPdf(false) },
     ]), 'bottom-end');
   }
 
@@ -551,7 +552,7 @@ export class Room {
     downloadUrl(c.toDataURL('image/png'), `${safeName(this.lesson.title)}-page-${this.lesson.pageIndex + 1}.png`);
   }
 
-  async exportPdf() {
+  async exportPdf(withNotes = true) {
     const t = toast('Making PDF…', { ms: 60000 });
     try {
       const { jsPDF } = await import('jspdf');
@@ -568,6 +569,14 @@ export class Room {
         pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, w, hh);
       }
       await this.showPage(start);
+      // then the conversation, as A4 notes pages
+      if (withNotes && pdf && this.lesson.chat.some((m) => m.role === 'user')) {
+        const { transcriptPages, A4 } = await import('../lesson/notes');
+        for (const c of await transcriptPages(this.lesson)) {
+          pdf.addPage([A4.w, A4.h], 'portrait');
+          pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, A4.w, A4.h);
+        }
+      }
       pdf?.save(`${safeName(this.lesson.title)}.pdf`);
     } catch (e) {
       console.error(e);
