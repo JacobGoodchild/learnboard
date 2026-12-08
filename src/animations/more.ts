@@ -152,6 +152,6 @@ export const normal: AnimationDef = {
     const z1 = (lo - mu) / sigma;
     const z2 = (hi - mu) / sigma;
     label(ctx, `Standardised: P(${fmt(z1, 2)} < Z < ${fmt(z2, 2)})`, 36, h - 24, th.muted, { size: 13 });
-    label(ctx, 'μ', f.X(mu), f.Y(peak) - 12, th.muted, { align: 'center', italic: true });
+    label(ctx, 'μ', f.X(mu) + 7, f.Y(peak) - 12, th.muted, { align: 'left', italic: true });
   },
 };
