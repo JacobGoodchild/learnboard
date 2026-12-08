@@ -1,0 +1,86 @@
+# learnboard
+
+An online tutoring room that runs in the browser: a big whiteboard, instant maths, voice, and a
+pluggable tutor "brain". Everything runs on the student's own device. There is no server, no
+account and nothing to pay for.
+
+Live site: https://jacobgoodchild.github.io/learnboard/
+
+## What's in it
+
+**Whiteboard**
+- Pen (pressure-sensitive with a stylus), highlighter, eraser (whole strokes or just the part you rub out)
+- Lines, arrows, rectangles, ellipses, triangles, axes; text boxes and sticky notes
+- Select, move, resize, rotate, copy/paste, duplicate, lock, layer order, undo/redo
+- Pan and zoom (trackpad, wheel, pinch), fit to content
+- Plain, squared, dotted and graph paper; light or dark paper
+- Multiple pages with thumbnails
+- Insert images and PDFs (choose which pages); export the board as PNG or PDF
+- Laser pointer; autosave to the browser
+
+**Maths**
+- Type LaTeX with a live preview and quick-insert buttons; it lands on the board as a sharp,
+  movable object (double-click to edit)
+- Handwriting to maths: write it with the pen, select it, press **To maths**. Uses the
+  Pix2Text-MFR model (MIT), downloaded once (~120 MB, after asking) and run on your device
+- Graph plotter for one or more functions (`y = …`, `x = c`)
+- Maths renders in the chat and captions too
+- Interactive animations: unit circle, Argand diagram, tangent from first principles,
+  Riemann sums, simple harmonic motion, projectiles, electric fields — each with sliders
+
+**Call**
+- Tutor and student tiles that glow when speaking, live captions, chat and transcript
+- Push-to-talk (hold the button or the **Q** key) or hands-free speech recognition
+- The tutor speaks with your browser's voices (picker and speed in Settings)
+- Lesson timer, lesson history, templates, end-of-lesson summary
+
+## Tutor brains
+
+Pick one in **Settings → Tutor**. The site works fully without any AI.
+
+| Brain | What it is | Where it runs |
+| --- | --- | --- |
+| Demo tutor | A scripted lesson (completing the square, unit circle, practice questions) | Your browser |
+| In-browser AI | Small open models (Qwen3 0.6B / 1.7B / 4B, Qwen2.5 1.5B — Apache-2.0; Phi-3.5 mini — MIT) run with WebLLM. Needs a browser with WebGPU (recent Chrome or Edge). Downloads once (0.5–2.5 GB, shown before you agree) | Your graphics card |
+| Ollama | Talks to a model you run yourself with [Ollama](https://ollama.com) | Your computer |
+
+To use Ollama, the site needs permission to talk to it. Start Ollama with the site allowed, e.g.
+
+```sh
+OLLAMA_ORIGINS=https://jacobgoodchild.github.io ollama serve
+```
+
+then pull a model (`ollama pull qwen2.5:7b`) and press **Connect** in Settings.
+
+Adding a new brain means implementing the `TutorBrain` interface in `src/tutor/types.ts`: it
+receives what the student said, the conversation and a description of the board, and yields
+speech and board actions (write maths, draw, circle, add notes, plot, start an animation).
+
+## Privacy
+
+- Lessons are saved only in your browser (IndexedDB).
+- Browser speech recognition in Chrome and Edge sends your audio to Google or Microsoft to be
+  transcribed; Settings says so plainly. Typing always works instead.
+- The in-browser AI and handwriting models run on your device after downloading.
+
+## Developing
+
+```sh
+npm install
+npm run dev        # local dev server
+npm test           # unit tests (vitest)
+npm run typecheck
+npm run build      # production build into dist/
+```
+
+Pushing to `main` runs the GitHub Actions workflow, which tests, builds and publishes `dist/` to
+the `gh-pages` branch.
+
+Built with Vite and TypeScript, Fabric.js (board), perfect-freehand (ink), MathJax and KaTeX
+(maths), pdf.js and jsPDF, WebLLM, onnxruntime-web and lucide icons.
+
+## Keyboard shortcuts
+
+V select · H pan · P pen · I highlighter · E eraser · L line · A arrow · R rectangle · O ellipse · Y triangle ·
+T text · N sticky note · K laser · M maths · G graph · Q (hold) talk · Shift+1 fit ·
+Ctrl/Cmd+Z undo · Ctrl/Cmd+Shift+Z redo · Delete removes the selection

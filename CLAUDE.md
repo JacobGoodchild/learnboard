@@ -5,7 +5,7 @@ Brief: online tutoring room (big whiteboard, instant LaTeX, voice, call layout, 
 Work on `main`, push little and often. On restart: read this file, `git log`, `git status`, never redo committed work.
 
 ## Wake-ups (send_later scheduled tasks)
-- Rolling: trig_01U2cbgVG9A9Zke7KNNivCbc (22:20Z) — push back after commits (delete + recreate).
+- Rolling: trig_01FrLznnw9tHndCedpmszcq6 (22:47Z) — push back after commits (delete + recreate).
 - Backups: trig_01QPuzakLQeyYjCpdWKGXT41 (23:00Z), trig_01LExJexLjtNexvbME5JzbWt (00:30Z),
   trig_01QkQfuTrtnEg9xPyDqf9uwg (02:00Z), trig_01VJPfwKuqtr4jhfb2N9f4Hc (03:30Z),
   trig_01P6AdL5BQgiiXcfyZqTiSgL (05:00Z), trig_015JkaigXaZSY1QHDw1KUw1n (06:30Z).
@@ -27,9 +27,10 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
   autosave (IndexedDB), lessons list + templates, summary at end, PNG/PDF export, image/PDF import, shortcuts.
 - Deploy workflow pushes dist to gh-pages OK. Site still 404 => Pages probably needs enabling in repo Settings (can't via API here).
 
+- 22:00 WebLLM brain (worker, licence-checked models) + Ollama brain + Tutor settings tab. Tested: Qwen3-0.6B downloads+loads on SwiftShader (replies very slow there = no real GPU).
+- 23:00 Handwriting→LaTeX: src/handwriting/mfr.ts (pix2text-mfr-1.5, MIT, onnxruntime-web wasm, HF download w/ confirm, Cache API). Tested in browser. README added.
+
 ## Next
-- WebLLM brain (in-browser) + Ollama brain; settings UI for them (tutorSettings.ts is a stub).
-- Handwriting→LaTeX recognizer (convert.ts has the plug point: setRecognizerLoader).
-- Optional local voices (Kokoro TTS / Whisper STT). README. Polish.
+- Optional local voices (Kokoro TTS / Whisper STT). Follow-tutor view, formula sheet, lesson export/import. Polish.
 
 ## Known problems
