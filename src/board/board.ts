@@ -4,6 +4,7 @@ import {
   Ellipse,
   FabricObject,
   Point,
+  Polygon,
   Rect,
   Textbox,
   Triangle,
@@ -13,6 +14,7 @@ import {
 import { Emitter, clamp, uid } from '../core/events';
 import { outline, outlineToPath2D, erasePoints, type InkStyle } from './ink';
 import { BoardImage, EmbedObject, GraphObject, InkStroke, LineShape, MathObject, StickyNote } from './objects';
+import { recogniseShape, type Recognised } from './recognize';
 import { drawPaper, type Background, type Paper, inkColorFor } from './paper';
 
 export type Tool =
@@ -109,7 +111,13 @@ export class Board extends Emitter<BoardEvents> {
     erased?: boolean;
     style?: InkStyle;
     color?: string;
+    /** Hold-to-tidy: the clean shape the stroke will become, if the pen was held still. */
+    snapped?: FabricObject | null;
+    holdAt?: { x: number; y: number };
   } = null;
+  private holdTimer = 0;
+  /** Hold the pen still at the end of a stroke to turn it into a clean shape. */
+  snapShapes = true;
   private penSeenAt = 0;
   fingerDraws = true;
   private laserTrail: { x: number; y: number; t: number; by: 'user' | 'tutor' }[] = [];
@@ -412,6 +420,7 @@ export class Board extends Emitter<BoardEvents> {
         },
         color: hl ? this.style.highlighterColor : this.style.color,
       };
+      if (!hl && this.snapShapes) this.armHold(e);
     } else if (t === 'eraser') {
       this.gesture = { kind: 'erase', pointerId: e.pointerId, last: p };
       this.eraseAt(p, p);
@@ -470,6 +479,15 @@ export class Board extends Emitter<BoardEvents> {
     const events = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
     const list = events.length ? events : [e];
     if (g.kind === 'draw') {
+      if (g.holdAt) {
+        const moved = Math.hypot(e.clientX - g.holdAt.x, e.clientY - g.holdAt.y);
+        if (g.snapped) {
+          // moving on after a snap goes back to freehand
+          if (moved > 12) g.snapped = null;
+          else return;
+        }
+        if (moved > 3) this.armHold(e);
+      }
       for (const ev of list) {
         const p = this.scene(ev);
         const pressure = ev.pointerType === 'pen' ? ev.pressure || 0.5 : 0.5;
@@ -513,7 +531,12 @@ export class Board extends Emitter<BoardEvents> {
       return;
     }
     if (g.kind === 'pan') this.updateCursor();
-    if (g.kind === 'draw' && g.points!.length >= 3) {
+    clearTimeout(this.holdTimer);
+    if (g.kind === 'draw' && g.snapped) {
+      g.snapped.author = 'user';
+      this.canvas.add(g.snapped);
+      this.commit();
+    } else if (g.kind === 'draw' && g.points!.length >= 3) {
       const stroke = InkStroke.fromScenePoints(g.points!, g.style!, g.color!, { author: 'user' });
       this.canvas.add(stroke);
       this.commit();
@@ -632,6 +655,52 @@ export class Board extends Emitter<BoardEvents> {
     this.commit();
   }
 
+  private previewObject(ctx: CanvasRenderingContext2D, obj: FabricObject) {
+    ctx.save();
+    const m = obj.calcTransformMatrix();
+    ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
+    obj._render(ctx);
+    if ((obj as any).stroke && !(obj instanceof LineShape)) {
+      ctx.lineWidth = obj.strokeWidth;
+      ctx.strokeStyle = obj.stroke as string;
+      ctx.lineJoin = 'round';
+      if (obj.strokeDashArray) ctx.setLineDash(obj.strokeDashArray);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /** Pen held still: after a moment, see if the stroke is a shape and snap it. */
+  private armHold(e: PointerEvent) {
+    const g = this.gesture;
+    if (!g) return;
+    g.holdAt = { x: e.clientX, y: e.clientY };
+    clearTimeout(this.holdTimer);
+    this.holdTimer = window.setTimeout(() => {
+      if (this.gesture !== g || g.kind !== 'draw' || !g.points) return;
+      const rec = recogniseShape(g.points, 56 / this.canvas.getZoom());
+      if (!rec) return;
+      g.snapped = this.shapeFrom(rec, g.color!, Math.max(2, g.style!.size * 0.75));
+      navigator.vibrate?.(8);
+      this.drawOverlay();
+    }, 650);
+  }
+
+  shapeFrom(rec: Recognised, color: string, width: number): FabricObject {
+    const opts = { color, width, fill: false, dashed: false };
+    if (rec.kind === 'line') return this.makeShape('line', rec.a.x, rec.a.y, rec.b.x, rec.b.y, opts)!;
+    if (rec.kind === 'ellipse') return this.makeShape('ellipse', rec.cx - rec.rx, rec.cy - rec.ry, rec.cx + rec.rx, rec.cy + rec.ry, opts)!;
+    if (rec.kind === 'rect') return this.makeShape('rect', rec.x, rec.y, rec.x + rec.w, rec.y + rec.h, opts)!;
+    return new Polygon(rec.points, {
+      stroke: color,
+      strokeWidth: width,
+      strokeUniform: true,
+      strokeLineJoin: 'round',
+      fill: 'transparent',
+      kind: 'shape',
+    } as any);
+  }
+
   makeShape(
     kind: Tool | string,
     ax: number,
@@ -721,7 +790,9 @@ export class Board extends Emitter<BoardEvents> {
     const zoom = v[0];
     const g = this.gesture;
 
-    if (g?.kind === 'draw' && g.points) {
+    if (g?.kind === 'draw' && g.snapped) {
+      this.previewObject(ctx, g.snapped);
+    } else if (g?.kind === 'draw' && g.points) {
       ctx.save();
       ctx.globalAlpha = g.style!.highlighter ? 0.38 : 1;
       ctx.fillStyle = g.color!;
@@ -731,19 +802,7 @@ export class Board extends Emitter<BoardEvents> {
     if (g?.kind === 'shape' && g.start && g.last) {
       const { ax, ay, bx, by } = this.shapeGeometry(g.start, g.last, (g as any).shift);
       const obj = this.makeShape(this.tool, ax, ay, bx, by);
-      if (obj) {
-        ctx.save();
-        const m = obj.calcTransformMatrix();
-        ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
-        obj._render(ctx);
-        if ((obj as any).stroke && !(obj instanceof LineShape)) {
-          ctx.lineWidth = obj.strokeWidth;
-          ctx.strokeStyle = obj.stroke as string;
-          if (obj.strokeDashArray) ctx.setLineDash(obj.strokeDashArray);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
+      if (obj) this.previewObject(ctx, obj);
     }
 
     // laser trail

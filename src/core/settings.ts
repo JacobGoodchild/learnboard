@@ -9,6 +9,7 @@ export interface Settings {
   paper: 'auto' | 'light' | 'dark';
   defaultBackground: 'plain' | 'squares' | 'dots' | 'graph';
   fingerDraws: boolean;
+  snapShapes: boolean;
   captions: boolean;
   // Voice
   ttsEnabled: boolean;
@@ -34,6 +35,7 @@ const DEFAULTS: Settings = {
   paper: 'auto',
   defaultBackground: 'squares',
   fingerDraws: true,
+  snapShapes: true,
   captions: true,
   ttsEnabled: true,
   ttsEngine: 'browser',

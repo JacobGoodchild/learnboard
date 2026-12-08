@@ -104,6 +104,7 @@ export class Room {
     this.buildLayout();
     this.board = new Board(this.boardArea.querySelector('.board-host') as HTMLElement);
     this.board.fingerDraws = settings.get('fingerDraws');
+    this.board.snapShapes = settings.get('snapShapes');
     this.anims = new AnimationHost(this.board, this.boardArea);
     this.hands = new TutorHands(this.board, {
       newPage: async (bg) => this.addPage((bg as Background) ?? undefined),
@@ -711,6 +712,7 @@ export class Room {
       else this.listener.stop();
     }
     if (key === 'fingerDraws') this.board.fingerDraws = settings.get('fingerDraws');
+    if (key === 'snapShapes') this.board.snapShapes = settings.get('snapShapes');
     if (key === 'brain') this.applyBrainSetting(true);
     if (key === 'ttsEnabled' && !settings.get('ttsEnabled')) this.speaker.stop();
     this.syncCall();

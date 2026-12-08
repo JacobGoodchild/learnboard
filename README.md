@@ -11,6 +11,8 @@ Live site: https://jacobgoodchild.github.io/learnboard/
 **Whiteboard**
 - Pen (pressure-sensitive with a stylus), highlighter, eraser (whole strokes or just the part you rub out)
 - Lines, arrows, rectangles, ellipses, triangles, axes; text boxes and sticky notes
+- Hold-to-tidy: draw a rough line, circle, triangle or box and keep the pen still for a moment to
+  turn it into a neat shape (can be switched off in Settings)
 - Select, move, resize, rotate, copy/paste, duplicate, lock, layer order, undo/redo
 - Pan and zoom (trackpad, wheel, pinch), fit to content
 - Plain, squared, dotted and graph paper; light or dark paper

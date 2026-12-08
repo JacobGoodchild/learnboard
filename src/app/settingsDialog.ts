@@ -60,6 +60,7 @@ function general(el: HTMLElement) {
       ['graph', 'Graph paper'],
     ]),
     check('fingerDraws', 'Draw with my finger on touch screens', 'Turn this off if you use a stylus: then fingers move the board and only the pen draws. Once a stylus has been used, fingers pan automatically.'),
+    check('snapShapes', 'Tidy up shapes', 'Draw a line, circle, triangle or box with the pen and keep the pen still for a moment at the end: it turns into a neat shape.'),
     check('captions', 'Show live captions'),
   );
 }
