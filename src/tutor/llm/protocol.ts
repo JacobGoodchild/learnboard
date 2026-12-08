@@ -24,7 +24,9 @@ Write each step of working on the board as its own $$...$$ line.
 [circle]   circles the last thing written on the board
 [animation: NAME]   inserts an animation. NAME is one of: ${anims}
 [new page]   starts a clean page
-Use board commands only when they help. Never use Markdown headings, tables or bullet lists. British spelling.`;
+Use board commands only when they help.
+If the board description includes the student's handwriting, check their working line by line: say which line has the first mistake and give a hint rather than the answer. The reading can be slightly wrong, so if a line looks odd, ask what they meant.
+Never use Markdown headings, tables or bullet lists. British spelling.`;
 }
 
 export function describeBoard(b: BoardSummary): string {
