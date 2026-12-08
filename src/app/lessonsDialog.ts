@@ -1,4 +1,4 @@
-import { ChartSpline, FilePlus2, FileText, Trash2, Atom, Download, Upload } from 'lucide';
+import { ChartSpline, FilePlus2, FileText, Trash2, Atom, Download, Upload, PencilLine } from 'lucide';
 import { lessonFromFile, lessonToFile } from '../lesson/transfer';
 import { downloadUrl, pickFile, safeName } from './files';
 import { settings } from '../core/settings';
@@ -58,6 +58,17 @@ const TEMPLATES: Template[] = [
       room.insertAnimation('unit-circle');
       room.board.canvas.discardActiveObject();
       room.board.setTool('pen');
+    },
+  },
+  {
+    id: 'practice',
+    title: 'Practice questions',
+    description: 'The tutor sets questions and marks your answers. Works without AI.',
+    icon: PencilLine,
+    build: async (room) => {
+      await room.openLesson(newLesson('squares', 'Practice'), true, false);
+      room.board.setTool('pen');
+      room.tutor.ask('Give me a practice question');
     },
   },
 ];
