@@ -862,7 +862,8 @@ export class Board extends Emitter<BoardEvents> {
   }
 
   addSticky(text: string, x: number, y: number, edit = false, color = '#fde68a', author: 'user' | 'tutor' = 'user') {
-    const note = new StickyNote(text || '', { left: x, top: y, noteColor: color, author });
+    const note = new StickyNote(text || '', { noteColor: color, author });
+    note.setPositionByOrigin(new Point(x + 16, y + 16), 'left', 'top');
     this.canvas.add(note);
     if (edit) {
       if (this.tool !== 'select') this.setTool('select');
@@ -1021,12 +1022,20 @@ export class Board extends Emitter<BoardEvents> {
     this.animateTo([1, 0, 0, 1, 0, 0], animate);
   }
 
+  /** Screen space taken by floating UI (tool rail, tiles, page strip), so fitting avoids it. */
+  insets = { left: 76, right: 16, top: 64, bottom: 76 };
+
   /** Move the view so that rect is visible. */
-  showRect(b: { x: number; y: number; w: number; h: number }, animate = true, maxZoom = 1.5, pad = 60) {
+  showRect(b: { x: number; y: number; w: number; h: number }, animate = true, maxZoom = 1.5, pad = 40) {
     const c = this.canvas;
-    const zoom = clamp(Math.min((c.width - pad * 2) / Math.max(b.w, 1), (c.height - pad * 2) / Math.max(b.h, 1)), 0.1, maxZoom);
-    const tx = c.width / 2 - (b.x + b.w / 2) * zoom;
-    const ty = c.height / 2 - (b.y + b.h / 2) * zoom;
+    const ins = this.insets;
+    const availW = Math.max(120, c.width - ins.left - ins.right - pad * 2);
+    const availH = Math.max(120, c.height - ins.top - ins.bottom - pad * 2);
+    const zoom = clamp(Math.min(availW / Math.max(b.w, 1), availH / Math.max(b.h, 1)), 0.1, maxZoom);
+    const cx = ins.left + pad + availW / 2;
+    const cy = ins.top + pad + availH / 2;
+    const tx = cx - (b.x + b.w / 2) * zoom;
+    const ty = cy - (b.y + b.h / 2) * zoom;
     this.animateTo([zoom, 0, 0, zoom, tx, ty], animate);
   }
 

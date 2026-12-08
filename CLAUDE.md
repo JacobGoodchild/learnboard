@@ -21,7 +21,15 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
 (see sections below, newest at bottom)
 
 ## Done
+- 22:00 Core room live in code: board (pen/highlighter/eraser stroke+area/shapes/text/sticky/select/pan/zoom/undo/pages/backgrounds/paper),
+  LaTeX editor (MathJax SVG on board, KaTeX preview, quick-insert), graph tool (own safe parser, tested), 7 animations,
+  call tiles/captions/chat/callbar, browser TTS/STT, tutor brain interface + TutorHands executor + scripted demo brain,
+  autosave (IndexedDB), lessons list + templates, summary at end, PNG/PDF export, image/PDF import, shortcuts.
+- Deploy workflow pushes dist to gh-pages OK. Site still 404 => Pages probably needs enabling in repo Settings (can't via API here).
 
 ## Next
+- WebLLM brain (in-browser) + Ollama brain; settings UI for them (tutorSettings.ts is a stub).
+- Handwriting→LaTeX recognizer (convert.ts has the plug point: setRecognizerLoader).
+- Optional local voices (Kokoro TTS / Whisper STT). README. Polish.
 
 ## Known problems

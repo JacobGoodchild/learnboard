@@ -246,6 +246,7 @@ export class Room {
       ib('New page', Plus, () => this.addPage(), 'top'),
     );
     this.boardArea.append(buildToolRail(this.board, actions), opt.el, viewctl, pages, this.tiles.el, this.captions.el);
+    new ResizeObserver(() => (this.board.insets.right = this.tiles.el.offsetWidth + 24)).observe(this.tiles.el);
 
     // Call bar
     this.timerEl = h('button', { class: 'timer', 'data-tip': 'Lesson timer (click to pause)', onclick: () => {

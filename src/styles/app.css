@@ -1550,7 +1550,7 @@ input[type='range'] {
 /* Embedded animation controls (floating under the selected animation) */
 .embed-ctl {
   position: absolute;
-  z-index: 9;
+  z-index: 13;
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
