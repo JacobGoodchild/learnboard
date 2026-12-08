@@ -341,7 +341,7 @@ export class Room {
     if (this.statusEl) this.statusEl.lastChild!.textContent = 'Saved';
   }
 
-  private updateThumb() {
+  updateThumb() {
     const page = this.lesson.pages[this.lesson.pageIndex];
     if (!page) return;
     try {

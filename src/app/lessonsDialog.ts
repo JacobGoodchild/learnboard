@@ -155,8 +155,9 @@ export async function openLessons(room: Room) {
 
 export async function openSummary(room: Room) {
   const L: Lesson = room.lesson;
+  room.updateThumb();
   const d = dialog('Lesson summary', { wide: true });
-  const mins = Math.max(1, Math.round(L.elapsed / 60));
+  const mins = L.elapsed < 60 ? '< 1' : String(Math.round(L.elapsed / 60));
   const userMsgs = L.chat.filter((m) => m.role === 'user').length;
   const tutorMsgs = L.chat.filter((m) => m.role === 'tutor').length;
   const stat = (n: string | number, label: string) =>
@@ -174,6 +175,7 @@ export async function openSummary(room: Room) {
   );
   d.foot.append(
     h('button', { class: 'btn', onclick: () => { d.close(); room.exportPdf(); } }, 'Download as PDF'),
+    h('button', { class: 'btn', onclick: () => downloadTranscript(L) }, 'Download transcript'),
     h('button', { class: 'btn', onclick: () => { L.ended = false; d.close(); } }, 'Keep going'),
     h('button', { class: 'btn primary', onclick: async () => { d.close(); await openLessons(room); } }, 'New lesson'),
   );
@@ -186,4 +188,22 @@ export async function openSummary(room: Room) {
   } catch {
     summaryText.textContent = 'The summary could not be written.';
   }
+}
+
+/** The lesson's chat as a plain text file (maths stays as LaTeX between $ signs). */
+export function transcriptText(L: Lesson): string {
+  const when = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const lines = [`${L.title}`, new Date(L.createdAt).toLocaleString(), ''];
+  if (L.summary) lines.push('Summary', L.summary, '');
+  for (const m of L.chat) {
+    const who = m.role === 'user' ? 'You' : m.role === 'tutor' ? 'Tutor' : 'Note';
+    lines.push(`[${when(m.at)}] ${who}: ${m.text.trim()}`, '');
+  }
+  return lines.join('\n');
+}
+
+function downloadTranscript(L: Lesson) {
+  const url = URL.createObjectURL(new Blob([transcriptText(L)], { type: 'text/plain;charset=utf-8' }));
+  downloadUrl(url, `${safeName(L.title)}-transcript.txt`);
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
