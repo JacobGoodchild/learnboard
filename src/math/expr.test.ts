@@ -43,6 +43,11 @@ describe('expression parser', () => {
     near(compile('2π')(0), 2 * Math.PI);
     near(compile('x²')(3), 9);
     near(compile('\\frac12 x')(4), 2);
+    near(compile('\\dfrac{x}{2}')(4), 2);
+    near(compile('\\log_{2} x')(8), 3);
+    near(compile('\\log_2 x')(8), 3);
+    near(compile('\\log_{10}(x)')(1000), 3);
+    near(compile('log_3(x^2)')(9), 4);
   });
 
   it('parses equations', () => {

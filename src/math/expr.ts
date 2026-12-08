@@ -54,6 +54,9 @@ type Tok = { t: 'num'; v: number } | { t: 'id'; v: string } | { t: 'op'; v: stri
 export function normaliseExpression(src: string): string {
   let s = src.trim();
   s = s.replace(/\\left|\\right|\\displaystyle|\\,|\\;|\\!|\\ /g, '');
+  s = s.replace(/\\[dt]frac/g, '\\frac');
+  // log base b: log_b(u) = ln(u) / ln(b)
+  s = s.replace(/\\?log_\s*(?:\{([^}]+)\}|([0-9]+|[a-z]))/g, (_, a: string, b: string) => `(1/ln(${a ?? b}))*ln`);
   // \frac{a}{b} → ((a)/(b)), repeatedly to handle nesting
   for (let guard = 0; guard < 20 && s.includes('\\frac'); guard++) {
     const i = s.indexOf('\\frac');
