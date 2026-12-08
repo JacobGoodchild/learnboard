@@ -5,7 +5,7 @@ Brief: online tutoring room (big whiteboard, instant LaTeX, voice, call layout, 
 Work on `main`, push little and often. On restart: read this file, `git log`, `git status`, never redo committed work.
 
 ## Wake-ups (send_later scheduled tasks)
-- Rolling: trig_019S7t8EaGgM76Nd8gF1vUqs (22:58Z) — push back after commits (delete + recreate).
+- Rolling: trig_017eWWng5144SasHp6dtMEui (23:12Z) — push back after commits (delete + recreate).
 - Backups: trig_01QPuzakLQeyYjCpdWKGXT41 (23:00Z), trig_01LExJexLjtNexvbME5JzbWt (00:30Z),
   trig_01QkQfuTrtnEg9xPyDqf9uwg (02:00Z), trig_01VJPfwKuqtr4jhfb2N9f4Hc (03:30Z),
   trig_01P6AdL5BQgiiXcfyZqTiSgL (05:00Z), trig_015JkaigXaZSY1QHDw1KUw1n (06:30Z).
@@ -30,7 +30,11 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
 - 22:00 WebLLM brain (worker, licence-checked models) + Ollama brain + Tutor settings tab. Tested: Qwen3-0.6B downloads+loads on SwiftShader (replies very slow there = no real GPU).
 - 23:00 Handwriting→LaTeX: src/handwriting/mfr.ts (pix2text-mfr-1.5, MIT, onnxruntime-web wasm, HF download w/ confirm, Cache API). Tested in browser. README added.
 
+- 23:15 Follow-tutor toggle, formula sheet tab, lesson save/open as file, private STT (Whisper base.en in worker,
+  src/voice/whisper*.ts), board maths in transcript. Ollama path verified with a fake local server (all actions OK).
+- Decision: Kokoro/Piper TTS skipped: phonemizer is espeak-ng (GPL-3.0). Browser voices only.
+
 ## Next
-- Optional local voices (Kokoro TTS / Whisper STT). Follow-tutor view, formula sheet, lesson export/import. Polish.
+- Polish, more animations, tablet checks, bug hunt.
 
 ## Known problems

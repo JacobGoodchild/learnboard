@@ -1,3 +1,4 @@
+import { normal, transforms } from './more';
 import { Frame, arrow, fmt, label, type AnimationDef, type AnimTheme } from './types';
 
 const TAU = Math.PI * 2;
@@ -717,7 +718,7 @@ const riemann: AnimationDef = {
   },
 };
 
-export const ANIMATIONS: AnimationDef[] = [unitCircle, argand, tangent, riemann, shm, projectile, fields];
+export const ANIMATIONS: AnimationDef[] = [unitCircle, transforms, argand, tangent, riemann, normal, shm, projectile, fields];
 
 export function getAnimation(id: string): AnimationDef | undefined {
   const key = id.toLowerCase().replace(/[^a-z]/g, '');
