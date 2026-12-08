@@ -83,19 +83,28 @@ export class WhisperEngine extends Emitter<ListenerEvents> implements Recognitio
   private voiced = 0;
   private silentFor = 0;
   private queue: Promise<void> = Promise.resolve();
+  private session = 0;
 
   async start(continuous = false) {
     this.continuous = continuous;
     this.chunks = [];
     this.voiced = 0;
     this.silentFor = 0;
+    const session = ++this.session;
     loadWhisper().catch((e) => this.emit('error', `Speech recognition could not start: ${e.message}`));
+    let stream: MediaStream;
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
     } catch {
       this.emit('error', 'Microphone permission was blocked. Allow it in your browser’s site settings.');
       return;
     }
+    // stopped (or restarted) while the microphone was starting up
+    if (session !== this.session) {
+      stream.getTracks().forEach((t) => t.stop());
+      return;
+    }
+    this.stream = stream;
     this.ctx = new AudioContext();
     const src = this.ctx.createMediaStreamSource(this.stream);
     this.node = this.ctx.createScriptProcessor(4096, 1, 1);
@@ -122,6 +131,7 @@ export class WhisperEngine extends Emitter<ListenerEvents> implements Recognitio
   }
 
   stop() {
+    this.session++;
     const rate = this.ctx?.sampleRate ?? 16000;
     if (this.voiced > 0.15 || !this.continuous) this.flush(rate);
     this.node?.disconnect();
