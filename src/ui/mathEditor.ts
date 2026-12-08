@@ -301,6 +301,7 @@ export function openMathEditor(
         lastSize = size;
         const c = board.viewCenter();
         const obj = await MathObject.create(tex, { color, size, left: c.x, top: c.y });
+        if (!opts.onPlaced) board.findFreeSpot(obj);
         board.add(obj, { select: true, commit: !opts.onPlaced });
         opts.onPlaced?.(obj);
       }

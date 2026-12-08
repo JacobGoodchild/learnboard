@@ -157,6 +157,7 @@ export function openGraphEditor(board: Board, target?: GraphObject, initial?: st
         axisColor: ink,
         gridColor: board.paper === 'dark' ? 'rgba(200, 215, 235, 0.14)' : 'rgba(80, 100, 130, 0.16)',
       });
+      board.findFreeSpot(g);
       board.add(g, { select: true });
     }
     d.close();

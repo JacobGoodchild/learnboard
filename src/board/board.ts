@@ -815,6 +815,31 @@ export class Board extends Emitter<BoardEvents> {
     return new Point((this.canvas.width / 2 - v[4]) / v[0], (this.canvas.height / 2 - v[5]) / v[3]);
   }
 
+  /**
+   * Move a new object (centred at its left/top) down until it doesn't cover anything already on
+   * the page, so things added one after another don't pile up.
+   */
+  findFreeSpot(obj: FabricObject) {
+    const w = obj.getScaledWidth();
+    const h = obj.getScaledHeight();
+    const c = obj.getCenterPoint();
+    let x = c.x - w / 2;
+    let y = c.y - h / 2;
+    const others = this.canvas.getObjects().filter((o) => o !== obj && o.visible !== false);
+    for (let i = 0; i < 30; i++) {
+      const hit = others.find((o) => {
+        const r = o.getBoundingRect();
+        return x < r.left + r.width && x + w > r.left && y < r.top + r.height && y + h > r.top;
+      });
+      if (!hit) break;
+      const r = hit.getBoundingRect();
+      y = r.top + r.height + 20;
+    }
+    obj.setPositionByOrigin(new Point(x + w / 2, y + h / 2), 'center', 'center');
+    obj.setCoords();
+    this.ensureVisible({ x, y, w, h });
+  }
+
   visibleRect() {
     const v = this.canvas.viewportTransform;
     return {
