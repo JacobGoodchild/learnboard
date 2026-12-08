@@ -5,7 +5,7 @@ Brief: online tutoring room (big whiteboard, instant LaTeX, voice, call layout, 
 Work on `main`, push little and often. On restart: read this file, `git log`, `git status`, never redo committed work.
 
 ## Wake-ups (send_later scheduled tasks)
-- Rolling: trig_011qBxGnNRxYNTABSMHLXihy (23:29Z) — push back after commits (delete + recreate).
+- Rolling: trig_01Vs3bTaAUruzt85jrj9gxXk (23:33Z) — push back after commits (delete + recreate).
 - Backups: trig_01QPuzakLQeyYjCpdWKGXT41 (23:00Z), trig_01LExJexLjtNexvbME5JzbWt (00:30Z),
   trig_01QkQfuTrtnEg9xPyDqf9uwg (02:00Z), trig_01VJPfwKuqtr4jhfb2N9f4Hc (03:30Z),
   trig_01P6AdL5BQgiiXcfyZqTiSgL (05:00Z), trig_015JkaigXaZSY1QHDw1KUw1n (06:30Z).
@@ -36,6 +36,9 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
 
 - 23:25 Animations: transformations + normal distribution (more.ts, tested). Demo brain routes to all anims.
   Summary: transcript download. Tablet (iPad Pro landscape + iPad Mini portrait) checked OK.
+
+- 23:40 Plot button on selected maths, free-spot placement, hold-to-tidy shapes (src/board/recognize.ts + tests, setting snapShapes),
+  lesson import hardened (data: URLs only), friendly GPU-lost message.
 
 ## Next
 - Polish, bug hunt.
