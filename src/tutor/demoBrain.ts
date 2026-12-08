@@ -120,6 +120,10 @@ export function createDemoBrain(): TutorBrain {
       const latex = /\$([^$]+)\$/.exec(input.text)?.[1];
       const eq = extractEquation(input.text);
       if (/^(start|begin|go|yes|ok|okay|sure)\b|demo lesson|let'?s (go|start)/.test(t)) yield* lessonQuadratic();
+      else if (/transform|stretch|translat|reflect/.test(t)) yield* anim('transformations', 'transformations of graphs', 'The dashed curve is the original graph. Change a, b, c and d: a and b stretch it, and c and d slide it left and up. A negative a or b reflects it.')();
+      else if (/normal dist|bell curve|standard deviation|normal curve/.test(t)) yield* anim('normal', 'the normal distribution', 'The shaded area is the probability that X lands between a and b. Change the mean and standard deviation and watch the curve move and spread out.')();
+      else if (/area under|integra|riemann|trapezium/.test(t)) yield* anim('riemann', 'area under a curve', 'Add more strips and watch the estimate close in on the exact integral.')();
+      else if (/tangent|first principles|gradient of a curve/.test(t)) yield* anim('tangent', 'differentiation from first principles', 'As h shrinks, the chord turns into the tangent, and its gradient becomes the derivative.')();
       else if (/unit circle|trig|sine|cosine/.test(t)) yield* lessonUnitCircle();
       else if (/try one|let me try|practice|practise|question/.test(t)) yield* practice();
       else if (/check|done|finished|marked/.test(t)) yield* check(input);
