@@ -44,9 +44,9 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
   Verified with fake Ollama: request contains "(1) $\frac{1}{2}$".
 - NB: python heredocs with backslashes sometimes trip a safety check; use Edit/Write tools for those edits.
 
-- 23:10 Installable + offline (vite.config.ts serviceWorker plugin writes sw.js; ignoreVary needed, preview sends Vary: Origin).
+- 22:50 Installable + offline (vite.config.ts serviceWorker plugin writes sw.js; ignoreVary needed, preview sends Vary: Origin).
   Verified: server stopped, reload still opens the app. Tile avatar/label overlap fixed.
-- 23:15 BUG FIXED: subclass customProperties replaced the base list, so author/oid were lost on reload
+- 22:55 BUG FIXED: subclass customProperties replaced the base list, so author/oid were lost on reload
   (objects.test.ts guards it). Typed text now author 'user'. Friendly Ollama-unreachable message.
 
 ## Next
