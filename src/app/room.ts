@@ -862,6 +862,8 @@ export class Room {
       ['Hold to talk to the tutor', 'Q'],
       ['Stop the tutor / deselect', 'Esc'],
       ['Export page as PNG', `${modKey}+E`],
+      ['Snap a rough shape neat', 'Hold the pen still'],
+      ['Straight lines / perfect squares', 'Shift while drawing a shape'],
     ];
     d.body.append(
       h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:4px 28px' },
