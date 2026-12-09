@@ -2,7 +2,7 @@
  * Expanding brackets and factorising quadratics, with the working, for the scripted demo tutor.
  */
 
-import { parsePoly, polyTex, type Term } from './polyCalc';
+import { cleanSolve, parsePoly, polyTex, solveSides, type Solution, type Term } from './polyCalc';
 
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : Math.abs(a));
 type Frac = Term['c'];
@@ -42,11 +42,12 @@ export interface Working {
   result: string;
 }
 
-/** "(x + 3)(x - 2)", "3(x + 2)", "(2x - 1)^2", "x(x + 4)". Null if it isn't a product of brackets. */
-export function expand(text: string): Working | null {
-  const s = text.replace(/\s+/g, '').replace(/[−–]/g, '-').replace(/\*/g, '').replace(/[.?!]+$/, '');
+const tidyText = (text: string) => text.replace(/\s+/g, '').replace(/[−–]/g, '-').replace(/\*/g, '').replace(/[.?!]+$/, '');
+
+/** Reads a product like 3(x + 2)(x - 1) into its factors. Null if it isn't one. */
+function readProduct(s: string): { factors: Term[][]; brackets: number } | null {
   const factors: Term[][] = [];
-  const re = /\(([^()]+)\)(?:\^(\d))?|([+-]?\d*x?(?:\^\d)?)/gy;
+  const re = /\(([^()]+)\)(?:\^\{?(\d+)\}?)?|([+-]?\d*x?(?:\^\d+)?)/gy;
   let pos = 0;
   let brackets = 0;
   while (pos < s.length) {
@@ -62,15 +63,27 @@ export function expand(text: string): Working | null {
       for (let i = 0; i < times; i++) factors.push(f);
       brackets += times;
     } else {
-      if (m[3] === '-') { factors.push([{ c: frac(-1), p: 0 }]); continue; }
+      if (m[3] === '-' || m[3] === '+') { factors.push([{ c: frac(m[3] === '-' ? -1 : 1), p: 0 }]); continue; }
       const f = parsePoly(m[3]);
       if (!f) return null;
       factors.push(f);
     }
   }
+  return factors.length > 5 ? null : { factors, brackets };
+}
+
+const multiplyOut = (factors: Term[][]) => factors.slice(1).reduce((acc, f) => combine(product(acc, f)), factors[0]);
+
+const bracketTex = (s: string) => s.replace(/([+-])/g, ' $1 ').replace(/\(\s/g, '(').replace(/^ [-+] /, (m) => (m.includes('-') ? '-' : '')).replace(/\^\{?(\d+)\}?/g, '^{$1}').trim();
+
+/** "(x + 3)(x - 2)", "3(x + 2)", "(2x - 1)^2", "x(x + 4)". Null if it isn't a product of brackets. */
+export function expand(text: string): Working | null {
+  const s = tidyText(text);
+  const read = readProduct(s);
+  if (!read) return null;
+  const { factors, brackets } = read;
   if (!brackets || factors.length < 2 || factors.length > 4) return null;
-  const original = s.replace(/([+-])/g, ' $1 ').replace(/\(\s/g, '(').replace(/^ - /, '-').replace(/\^(\d)/g, '^{$1}').trim();
-  const lines = [original];
+  const lines = [bracketTex(s)];
   let acc = factors[0];
   for (let i = 1; i < factors.length; i++) {
     const raw = product(acc, factors[i]);
@@ -82,6 +95,57 @@ export function expand(text: string): Working | null {
   const result = polyTex(acc);
   lines.push(`= ${result}`);
   return { lines, result };
+}
+
+const intro = (sol: Solution) =>
+  sol.how === 'linear' ? 'get the x terms on one side and the numbers on the other, then divide.'
+    : sol.how === 'none' ? 'rearrange so one side is zero. b squared minus 4 a c is negative, so there are no real solutions.'
+      : sol.how === 'formula' ? "rearrange so one side is zero. It doesn't factorise nicely, so use the quadratic formula."
+        : 'rearrange so one side is zero, and factorise.';
+
+/** One side of an equation that may have brackets in it: 2(x + 1) - 3, (x + 1)(x - 2). */
+function sideTerms(side: string): Term[] | null {
+  if (!side.includes('(')) return parsePoly(side);
+  // split at + and - that are outside brackets
+  const parts: string[] = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of side) {
+    if (ch === '(') depth++;
+    if (ch === ')') depth--;
+    if (depth < 0) return null;
+    if (depth === 0 && (ch === '+' || ch === '-') && cur && !/[\^(]$/.test(cur)) { parts.push(cur); cur = ''; }
+    cur += ch;
+  }
+  if (depth) return null;
+  parts.push(cur);
+  const out: Term[] = [];
+  for (const part of parts) {
+    if (!part.includes('(')) { const t = parsePoly(part); if (!t) return null; out.push(...t); continue; }
+    const read = readProduct(part);
+    if (!read || !read.factors.length) return null;
+    out.push(...multiplyOut(read.factors));
+  }
+  return combine(out);
+}
+
+/** Equations with brackets, such as 2(x + 1) = 6 or (x + 1)(x - 3) = 0: expand first, then solve. */
+export function solveWithBrackets(text: string): Solution | null {
+  const sides = tidyText(cleanSolve(text)).split('=');
+  if (sides.length !== 2 || !sides.some((x) => x.includes('('))) return null;
+  const L = sideTerms(sides[0]);
+  const R = sideTerms(sides[1]);
+  if (!L || !R) return null;
+  const sol = solveSides(L, R, [`${bracketTex(sides[0])} = ${bracketTex(sides[1])}`]);
+  if (!sol) return null;
+  const lines = sol.lines.filter((l, i) => i === 0 || l !== sol.lines[i - 1]);
+  // already factorised, like (x + 1)(x - 3) = 0: no need to expand and factorise it again
+  const again = lines.lastIndexOf(lines[0]);
+  if (again > 0) {
+    lines.splice(1, again);
+    return { ...sol, lines, intro: 'Two brackets multiply to make zero, so one of them must be zero. Set each bracket equal to zero.' };
+  }
+  return { ...sol, lines, intro: `Expand the brackets first. Then ${intro(sol)}` };
 }
 
 /** Factorise a quadratic (or take out a common factor). Null if it won't factorise nicely. */

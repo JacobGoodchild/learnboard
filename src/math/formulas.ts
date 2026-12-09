@@ -22,6 +22,16 @@ export const FORMULAS: [string, [string, string][]][] = [
     ['Compound angle', '\\sin(A \\pm B) = \\sin A\\cos B \\pm \\cos A\\sin B'],
     ['Arc length and sector', 's = r\\theta,\\quad A = \\tfrac{1}{2}r^2\\theta'],
   ]],
+  ['Shapes', [
+    ['Area of a circle', 'A = \\pi r^2'],
+    ['Circumference of a circle', 'C = 2\\pi r'],
+    ['Area of a trapezium', 'A = \\tfrac{1}{2}(a + b)h'],
+    ['Volume of a cylinder', 'V = \\pi r^2 h'],
+    ['Volume of a cone', 'V = \\tfrac{1}{3}\\pi r^2 h'],
+    ['Volume of a sphere', 'V = \\tfrac{4}{3}\\pi r^3'],
+    ['Surface area of a sphere', 'A = 4\\pi r^2'],
+    ['SOH CAH TOA', '\\sin\\theta = \\frac{\\text{opp}}{\\text{hyp}},\\ \\cos\\theta = \\frac{\\text{adj}}{\\text{hyp}},\\ \\tan\\theta = \\frac{\\text{opp}}{\\text{adj}}'],
+  ]],
   ['Calculus', [
     ['Power rule', '\\frac{d}{dx}x^n = nx^{n-1}'],
     ['Chain rule', '\\frac{dy}{dx} = \\frac{dy}{du}\\cdot\\frac{du}{dx}'],
@@ -44,7 +54,7 @@ export const FORMULAS: [string, [string, string][]][] = [
 
 const SKIP = new Set(['what', 'whats', 'is', 'are', 'the', 'a', 'an', 'for', 'of', 'me', 'show', 'remind', 'about', 'tell', 'give',
   'formula', 'formulas', 'formulae', 'rule', 'rules', 'theorem', 'law', 'laws', 'identity', 'equation', 'please', 'again', 'can', 'you', 'how', 'do', 'i', 'use']);
-const ALIASES: Record<string, string> = { pythagorean: 'pythagoras', pythag: 'pythagoras', quad: 'quadratic', log: 'logs', logarithm: 'logs', logarithms: 'logs', sin: 'sine', cos: 'cosine', integral: 'integrating', integration: 'integrating', differentiation: 'power', derivative: 'power', newton: 'newtons', newtons: 'newtons', series: 'series', z: 'standardising' };
+const ALIASES: Record<string, string> = { sohcahtoa: 'soh', trig: 'soh', pythagorean: 'pythagoras', pythag: 'pythagoras', quad: 'quadratic', log: 'logs', logarithm: 'logs', logarithms: 'logs', sin: 'sine', cos: 'cosine', integral: 'integrating', integration: 'integrating', differentiation: 'power', derivative: 'power', newton: 'newtons', newtons: 'newtons', series: 'series', z: 'standardising' };
 const words = (s: string) => s.toLowerCase().replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean).map((w) => ALIASES[w] ?? w);
 
 /** Find formula sheet entries a question is asking about ("what's the cosine rule?"). Best matches first. */

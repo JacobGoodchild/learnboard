@@ -17,4 +17,10 @@ describe('formula lookup', () => {
     expect(labels('what is')).toEqual([]);
     expect(labels('hello')).toEqual([]);
   });
+  it('knows the shape formulas', () => {
+    expect(labels('formula for the area of a circle')).toEqual(['Area of a circle']);
+    expect(labels('volume of a sphere')).toEqual(['Volume of a sphere']);
+    expect(labels('surface area of a sphere')).toEqual(['Surface area of a sphere']);
+    expect(labels('sohcahtoa')).toEqual(['SOH CAH TOA']);
+  });
 });

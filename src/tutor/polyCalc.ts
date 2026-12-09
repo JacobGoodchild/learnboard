@@ -73,8 +73,8 @@ function parseTerms(text: string, general: boolean): Term[] | null {
   if (general ? /\((?!-?[\d.]+(?:\/\d+)?\))/.test(s.replace(/\^\(-?[\d.]+(?:\/\d+)?\)/g, '^0')) : /[()]/.test(s)) return null;
   const terms: Term[] = [];
   const re = general
-    ? /([+-]?)(\d+(?:\.\d+)?(?:\/\d+)?)?(x(?:\^(\(-?\d+(?:\.\d+)?(?:\/\d+)?\)|-?\d+(?:\.\d+)?))?)?/gy
-    : /([+-]?)(\d+(?:\.\d+)?(?:\/\d+)?)?(x(?:\^(\d+))?)?/gy;
+    ? /([+-]?)(\d+(?:\.\d+)?(?:\/\d+)?)?(x(?:\^(\(-?\d+(?:\.\d+)?(?:\/\d+)?\)|-?\d+(?:\.\d+)?))?)?(?:\/(\d+))?/gy
+    : /([+-]?)(\d+(?:\.\d+)?(?:\/\d+)?)?(x(?:\^(\d+))?)?(?:\/(\d+))?/gy;
   let pos = 0;
   while (pos < s.length) {
     re.lastIndex = pos;
@@ -86,6 +86,11 @@ function parseTerms(text: string, general: boolean): Term[] | null {
     else if (m[2].includes('/')) { const [a, b] = m[2].split('/').map(Number); if (!b) return null; c = frac(a, b); }
     else if (m[2].includes('.')) { const k = 10 ** m[2].split('.')[1].length; c = frac(Math.round(+m[2] * k), k); }
     else c = frac(+m[2]);
+    if (m[5]) {
+      // x/2, 3x^2/4: only after an x term, never 3/4/5
+      if (!m[3] || m[2]?.includes('/') || !+m[5]) return null;
+      c = frac(c.n, c.d * +m[5]);
+    }
     if (m[1] === '-') c = frac(-c.n, c.d);
     const p = m[3] ? (m[4] ? readPow(m[4]) : 1) : 0;
     if (p === null || Math.abs(p) > 20) return null;
@@ -184,6 +189,8 @@ export interface Solution {
   how: 'linear' | 'factorise' | 'formula' | 'none' | 'repeated' | 'simultaneous' | 'parallel';
   /** For quadratics: the curve to plot, e.g. "y = x^2 - 5x + 6" (the roots are where it crosses the x axis). */
   plot?: string;
+  /** What to say first, when the usual words for `how` don't fit. */
+  intro?: string;
 }
 
 /** Strip the words around an equation: "solve the equation 2x + 3 = 7 for x." */
@@ -202,6 +209,11 @@ export function solveEquation(text: string): Solution | null {
   const L = parsePoly(sides[0]);
   const R = sides.length === 2 ? parsePoly(sides[1]) : [];
   if (!L || !R) return null;
+  return solveSides(L, R);
+}
+
+/** Solve L = R (already read as terms). `before` lines go first, such as the equation with its brackets. */
+export function solveSides(L: Term[], R: Term[], before: string[] = []): Solution | null {
   let P = combine([...L, ...R.map((t) => ({ c: frac(-t.c.n, t.c.d), p: t.p }))]);
   const deg = Math.max(-1, ...P.map((t) => t.p));
   if (deg < 1 || deg > 2) return null;
@@ -211,13 +223,14 @@ export function solveEquation(text: string): Solution | null {
   P = P.map((t) => ({ c: frac((lead * t.c.n * den) / t.c.d), p: t.p }));
   const co = (p: number) => P.find((t) => t.p === p)?.c.n ?? 0;
   const original = `${polyTex(L)} = ${polyTex(R)}`;
-  const lines = [original];
+  const lines = [...before, original];
   if (deg === 1) {
     const a = co(1);
     const b = co(0);
     const step = `${polyTex([{ c: frac(a), p: 1 }])} = ${-b}`;
     if (step !== original) lines.push(step);
-    lines.push(`x = ${fracTex(-b, a)}`);
+    const fin = `x = ${fracTex(-b, a)}`;
+    if (lines.at(-1) !== fin) lines.push(fin);
     return { lines, answer: `x = ${fracSaid(-b, a)}`, tex: lines.at(-1), how: 'linear' };
   }
   const a = co(2);
@@ -239,16 +252,21 @@ export function solveEquation(text: string): Solution | null {
     const r2 = frac(-b + s, 2 * a);
     const bracket = (r: Frac) => {
       // (d x - n) for root n/d
+      if (r.n === 0) return 'x';
       const lin = polyTex([{ c: frac(r.d), p: 1 }, { c: frac(-r.n), p: 0 }]);
       return `(${lin})`;
     };
+    const push = (line: string) => { if (lines.at(-1) !== line) lines.push(line); };
     const k = a / (r1.d * r2.d);
     const kTex = k === 1 ? '' : k === -1 ? '-' : String(k);
     if (D === 0) {
-      lines.push(`${kTex}${bracket(r1)}^2 = 0`, `x = ${fracTex(r1.n, r1.d)}`);
+      push(r1.n === 0 ? `${kTex}x^{2} = 0` : `${kTex}${bracket(r1)}^2 = 0`);
+      push(`x = ${fracTex(r1.n, r1.d)}`);
       return { lines, answer: `x = ${fracSaid(r1.n, r1.d)} (a repeated root)`, tex: lines.at(-1), how: 'repeated', plot };
     }
-    lines.push(`${kTex}${bracket(r1)}${bracket(r2)} = 0`, `x = ${fracTex(r1.n, r1.d)} \\ \\text{or}\\ x = ${fracTex(r2.n, r2.d)}`);
+    // x(x - 3) reads better than (x + 3)x
+    const brs = r2.n === 0 ? bracket(r2) + bracket(r1) : bracket(r1) + bracket(r2);
+    lines.push(`${kTex}${brs} = 0`, `x = ${fracTex(r1.n, r1.d)} \\ \\text{or}\\ x = ${fracTex(r2.n, r2.d)}`);
     return { lines, answer: `x = ${fracSaid(r1.n, r1.d)} or x = ${fracSaid(r2.n, r2.d)}`, tex: lines.at(-1), how: 'factorise', plot };
   }
   lines.push(`x = \\frac{${-b} \\pm \\sqrt{${D}}}{${2 * a}}`);

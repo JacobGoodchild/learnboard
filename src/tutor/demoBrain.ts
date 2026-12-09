@@ -1,8 +1,8 @@
 import { TOPICS, makeQuestion, topicFromText, topicLabel, type Question, type TopicId } from './practice';
 import { findFormulas } from '../math/formulas';
 import { solveSimultaneous } from './simultaneous';
-import { expand, factorise } from './algebra';
-import { derivative, integralTex, parsePoly, parsePowers, plainFromTex, polyTex, solveEquation, steps, type Solution } from './polyCalc';
+import { expand, factorise, solveWithBrackets } from './algebra';
+import { cleanSolve, derivative, integralTex, parsePoly, parsePowers, plainFromTex, polyTex, solveEquation, steps, type Solution } from './polyCalc';
 import type { TutorBrain, TutorInput, TutorStep } from './types';
 
 /**
@@ -25,7 +25,7 @@ function* solving(sol: Solution, covered: string[], next?: string[], onBoard = f
     simultaneous: 'Number the equations. Make one letter match in both, then add or subtract to get rid of it. Solve for the other letter, then substitute back.',
     parallel: "These two lines have the same gradient, so they never cross at a single point. There isn't one solution.",
   }[sol.how];
-  yield { say: intro };
+  yield { say: sol.intro ?? intro };
   // when the equation is already on the board (the student selected it), don't write it again
   const from = onBoard && sol.how !== 'simultaneous' && sol.how !== 'parallel' && sol.lines.length > 1 ? 1 : 0;
   for (let i = from; i < sol.lines.length; i++) {
@@ -266,7 +266,9 @@ async function* capabilities(): AsyncGenerator<TutorStep> {
 function extractEquation(text: string): string | null {
   const m = /(?:plot|graph|draw|sketch)\s+(?:the\s+)?(?:graph\s+of\s+|curve\s+)?(.+)$/i.exec(text.trim());
   if (!m) return null;
-  return m[1].replace(/[?.!]+$/, '').trim();
+  const what = m[1].replace(/[?.!]+$/, '').trim();
+  // "plot y =" with nothing after it isn't something to draw
+  return /^[a-z]\s*(\(x\))?\s*=\s*$/i.test(what) ? null : what;
 }
 
 /** "Can you help me with …" about something selected on the board. */
@@ -283,7 +285,7 @@ async function* helpWith(input: TutorInput, latex: string | undefined, practice:
     yield { say: `Let's look at $${latex}$.` };
     // something the demo can work out itself: an equation to solve, or an expression to differentiate
     const plain = plainFromTex(latex);
-    const sol = plain.includes('=') && !/^\s*[xy]\s*=\s*-?[\d./]+\s*$/.test(plain) ? (solveSimultaneous(plain) ?? solveEquation(plain)) : null;
+    const sol = plain.includes('=') && !/^\s*[xy]\s*=\s*-?[\d./]+\s*$/.test(plain) ? (solveSimultaneous(plain) ?? solveEquation(plain) ?? solveWithBrackets(plain)) : null;
     if (sol) {
       yield* solving(sol, covered, topic ? [`Practise ${topicLabel(topic)}`, ...(sol.plot ? [`Plot ${sol.plot}`] : ['Pick a topic'])] : undefined, true);
       return;
@@ -360,7 +362,7 @@ export function createDemoBrain(): TutorBrain {
       }
       const calc = /^(?:please |can you |could you |now )?(differentiate|integrate|find the derivative of|derivative of|find the integral of|integral of|(?:find |what is |what's )?dy\/dx (?:of |for |when |if |given )?|(?:find |work out )?the gradient function (?:of |for )?)\s*(.+)$/.exec(t);
       const solve = /^(?:please |can you |could you |now |help me )?((?:solve|find x)\b.+)$/.exec(t);
-      const sol = solve && (solveSimultaneous(solve[1]) ?? solveEquation(solve[1]));
+      const sol = solve && (solveSimultaneous(solve[1]) ?? solveEquation(solve[1]) ?? solveWithBrackets(solve[1]));
       if (sol) {
         yield* solving(sol, covered);
         return;
@@ -372,7 +374,7 @@ export function createDemoBrain(): TutorBrain {
           const w = expand(what);
           if (w) {
             covered.push(`expanded $${w.lines[0]}$`);
-            yield { say: 'Multiply every term in the first bracket by every term in the second, then collect like terms.' };
+            yield { say: w.lines.length > 2 ? 'Multiply every term in the first bracket by every term in the second, then collect like terms.' : "Multiply everything inside the bracket by what's outside it." };
             for (const [i, line] of w.lines.entries()) yield { action: { type: 'write_latex', latex: line, ...(i === w.lines.length - 1 ? { color: '#2f9a5a' } : {}) } };
             yield { say: `So it's $${w.result}$.` };
             yield { suggest: ['Give me an expanding brackets question', `Factorise ${w.result.replace(/[{}]/g, '')}`] };
@@ -388,7 +390,13 @@ export function createDemoBrain(): TutorBrain {
             yield { suggest: [`Expand ${w.result.replace(/[{}]/g, '')}`, 'Give me a quadratic question'] };
             return;
           }
-          if (parsePoly(what)) {
+          const single = parsePoly(what);
+          if (single && single.length <= 1) {
+            yield { say: "There's only one term there, so there's nothing to factorise. Try something like $x^2 + 5x + 6$ or $6x - 9$." };
+            yield { suggest: ['Factorise x^2 + 5x + 6', 'Factorise 6x - 9'] };
+            return;
+          }
+          if (single) {
             yield { say: "That one doesn't factorise with whole numbers. To find where it equals zero, use the quadratic formula instead." };
             yield { suggest: [`Solve ${what} = 0`] };
             return;
@@ -399,15 +407,34 @@ export function createDemoBrain(): TutorBrain {
         const ok = yield* calculus(/^(differentiate|find the derivative|derivative)|dy\/dx|gradient/.test(calc[1]) ? 'd' : 'i', input.text.slice(input.text.length - calc[2].length), covered);
         if (ok) return;
       }
+      // they gave some maths the demo can't handle: say so, rather than doing something else
+      const mathsy = (x?: string) => !!x && /[x\d]/.test(x) && !/question|practi[cs]e|example|another|\bone\b|some\b/.test(x);
+      if (calc && mathsy(calc[2])) {
+        yield { say: "Sorry, I can only differentiate and integrate powers of x, like $3x^2 - \\frac{4}{x} + \\sqrt{x}$. For things like sin x, e to the x or ln x, turn on an AI tutor in Settings." };
+        yield { suggest: [calc[1].startsWith('integ') ? 'Integrate 6x^2 + 4x' : 'Differentiate 3x^4 - 2x + 7', 'What can you do?'] };
+        return;
+      }
+      if (alg && (mathsy(alg[2]) || /[()]/.test(alg[2]))) {
+        yield { say: /^(expand|multiply)/.test(alg[1])
+          ? "Sorry, I can only expand brackets with x in them, like $(x + 3)(2x - 1)$ or $(x - 2)^3$. An AI tutor in Settings could try that one."
+          : "Sorry, I can only factorise expressions in x, like $x^2 + 5x + 6$. An AI tutor in Settings could try that one." };
+        yield { suggest: [/^(expand|multiply)/.test(alg[1]) ? 'Expand (x + 3)(2x - 1)' : 'Factorise x^2 + 5x + 6', 'What can you do?'] };
+        return;
+      }
+      if (solve && mathsy(cleanSolve(solve[1]))) {
+        yield { say: "Sorry, that one's beyond me. I can solve linear and quadratic equations in x, with or without brackets, and pairs of simultaneous equations. An AI tutor in Settings could try it." };
+        yield { suggest: ['Solve 2(x + 3) = 14', 'Solve x^2 - 5x + 6 = 0', 'Solve 2x + y = 7 and x - y = 2'] };
+        return;
+      }
       if (/\b(bye|goodbye|see you|that'?s all|finished for today)\b/.test(t)) {
         yield { say: 'Great work today. Press End lesson when you’re ready, and I’ll write you a summary.' };
         return;
       }
-      if (/formula|rule\b|theorem|identity|\blaws?\b|^what('?s| is| are)\b|remind me/.test(t)) {
+      if (!wantsQuestion && /formula|rule\b|theorem|identity|\blaws?\b|^what('?s| is| are)\b|remind me|pythag|suvat|sohcahtoa|^(the )?(area|volume|circumference|surface area) of/.test(t)) {
         const found = findFormulas(t);
         if (found.length) {
           covered.push(`looked up ${found.length === 1 ? 'the ' + found[0].label.toLowerCase() : found[0].label.toLowerCase() + ' formulas'}`);
-          yield { say: found.length === 1 ? `Here's ${found[0].label === 'Pythagoras' ? "Pythagoras' theorem" : 'the ' + found[0].label.toLowerCase()}. It's on the formula sheet too, in the maths editor.` : `Here they are. They're on the formula sheet too, in the maths editor.` };
+          yield { say: found.length === 1 ? `Here's ${found[0].label === 'Pythagoras' ? "Pythagoras' theorem" : /^[A-Z]{2}/.test(found[0].label) ? found[0].label : 'the ' + found[0].label.toLowerCase()}. It's on the formula sheet too, in the maths editor.` : `Here they are. They're on the formula sheet too, in the maths editor.` };
           for (const f of found) yield { action: { type: 'write_latex', latex: f.latex } };
           yield { suggest: ['Give me a practice question', 'What can you do?'] };
           return;

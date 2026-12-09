@@ -100,7 +100,7 @@ describe('demo tutor calculus', () => {
     expect(tex(await turn(brain, 'differentiate 3/x + √x')).at(-1)).toBe('\\frac{dy}{dx} = \\frac{1}{2}x^{-\\frac{1}{2}} - 3x^{-2}');
     expect(tex(await turn(brain, 'integrate 2/x')).at(-1)).toBe('= 2\\ln|x| + c');
     // something it can't do still gets a sensible reply
-    expect(said(await turn(brain, 'integrate sin(x)'))).toMatch(/area|strip|integral/i);
+    expect(said(await turn(brain, 'integrate sin(x)'))).toMatch(/only differentiate and integrate powers of x.*AI tutor/);
   });
 });
 
