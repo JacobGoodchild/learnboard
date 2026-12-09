@@ -95,6 +95,12 @@ export function setupAutoMath(board: Board, onConverted?: (latex: string) => voi
     const others = objs.filter((o) => !(o instanceof InkStroke) && o.kind !== 'sticky' && o.kind !== 'text').map(box);
     if (!looksLikeWriting(strokes.map(box), others)) return;
     busy = true;
+    // dim the writing a little while it's being read, so it's clear something is happening
+    const dim = (on: boolean) => {
+      for (const s of strokes) s.set('opacity', on ? 0.5 : 1);
+      board.canvas.requestRenderAll();
+    };
+    dim(true);
     try {
       const reader = await ensureReader(false);
       if (!reader) {
@@ -112,6 +118,7 @@ export function setupAutoMath(board: Board, onConverted?: (latex: string) => voi
     } catch (e) {
       console.warn('Instant maths could not read that', e);
     } finally {
+      dim(false);
       busy = false;
       if (pending.length) schedule();
     }
