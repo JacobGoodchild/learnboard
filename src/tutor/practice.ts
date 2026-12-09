@@ -300,7 +300,15 @@ const MAKERS: Record<TopicId, (rnd: Rnd) => Question> = {
       hint: `Find two numbers that multiply to ${c} and add to ${b}.`,
       solution: [eq, `${factor(r1)}${factor(r2)} = 0`, `x = ${r1} \\ \\text{or}\\ x = ${r2}`],
       answerSaid: `$x = ${r1}$ or $x = ${r2}$`,
-      check: (a) => checkSet(a, [r1, r2], 'x'),
+      unfinished: 'Good factorising! Now set each bracket equal to zero to find the two values of x.',
+      check: (a) => {
+        // stopped at the factorised form, like (x + 8)(x - 6) = 0
+        const brackets = [...tidy(a).matchAll(/\(\s*x\s*([+-])\s*(\d+)\s*\)/g)].map((m) => (m[1] === '+' ? -m[2] : +m[2]));
+        if (brackets.length >= 2 && !assignments(a).some((v) => v.name === 'x')) {
+          return checkSet(brackets.join(' '), [r1, r2]) === 'right' ? 'unfinished' : 'wrong';
+        }
+        return checkSet(a, [r1, r2], 'x');
+      },
     };
   },
 

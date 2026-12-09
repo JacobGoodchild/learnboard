@@ -94,6 +94,16 @@ describe('practice questions', () => {
     }
   });
 
+  it('spots a quadratic left in factorised form', () => {
+    for (let seed = 1; seed < 30; seed++) {
+      let x = seed;
+      const q = makeQuestion('quadratic', () => ((x = (x * 16807) % 2147483647) / 2147483647));
+      const fac = q.solution[1];
+      expect(q.check(fac), fac).toBe('unfinished');
+      expect(q.check(q.solution[2])).toBe('right');
+    }
+  });
+
   it('finds the new topics', () => {
     expect(topicFromText('can I practise expanding brackets')).toBe('expand');
     expect(topicFromText('fractions please')).toBe('fractions');
