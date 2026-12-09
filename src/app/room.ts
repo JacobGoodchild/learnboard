@@ -156,7 +156,21 @@ export class Room {
       messages: () => this.lesson.chat,
       addMessage: (m) => this.addMessage(m),
       changed: () => this.saveSoon(),
-      snapshot: async () => this.board.snapshot(1, 30).toDataURL('image/png'),
+      snapshot: async () => {
+        // nothing on the board: no picture (it costs a slow computer half a minute to look at one)
+        if (!this.board.canvas.getObjects().length) return '';
+        // and keep it small: the AI reads a picture in tiles, so a big one is slow and gains little
+        const c = this.board.snapshot(1, 30);
+        const k = Math.min(1, 768 / Math.max(c.width, c.height));
+        if (k >= 1) return c.toDataURL('image/png');
+        const s = document.createElement('canvas');
+        s.width = Math.round(c.width * k);
+        s.height = Math.round(c.height * k);
+        const ctx = s.getContext('2d')!;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(c, 0, 0, s.width, s.height);
+        return s.toDataURL('image/png');
+      },
       readHandwriting: () => readStudentWriting(this.board),
     });
     this.buildChrome();
@@ -174,6 +188,8 @@ export class Room {
     await this.openLesson(saved ?? newLesson(settings.get('defaultBackground')), !saved, !first);
     setInterval(() => this.tickTimer(), 1000);
     this.applyBrainSetting(false);
+    // a freshly connected brain takes over even if the setting already said so (reconnect, new model, reload)
+    brainManager.on('ready', () => this.applyBrainSetting(true));
     brainManager.restore();
     window.addEventListener('beforeunload', () => this.save());
     this.watchOtherTabs();

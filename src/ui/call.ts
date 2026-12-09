@@ -119,11 +119,22 @@ export class Tiles {
     this.youLevel.style.transform = `scaleX(${Math.min(1, v)})`;
   }
 
+  private thinkTimer = 0;
+
   setTutorState(state: 'idle' | 'thinking' | 'speaking', label?: string) {
     this.tutor.classList.toggle('speaking', state === 'speaking');
     this.tutor.classList.toggle('thinking', state === 'thinking');
     this.tutorStatus.textContent = label ?? (state === 'thinking' ? 'Thinking…' : '');
     this.tutorStatus.classList.toggle('show', !!this.tutorStatus.textContent);
+    // a slow computer can take a while: count the seconds so it doesn't look frozen
+    clearInterval(this.thinkTimer);
+    if (state === 'thinking' && !label) {
+      const start = Date.now();
+      this.thinkTimer = window.setInterval(() => {
+        const s = Math.round((Date.now() - start) / 1000);
+        if (s >= 4) this.tutorStatus.textContent = s < 20 ? `Thinking… ${s}s` : `Still thinking… ${s}s`;
+      }, 1000);
+    }
   }
 }
 

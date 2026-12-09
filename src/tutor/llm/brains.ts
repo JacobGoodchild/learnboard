@@ -165,19 +165,23 @@ export async function ollamaModels(url: string): Promise<string[]> {
   return (j.models ?? []).map((m: { name: string }) => m.name);
 }
 
+/** How long Ollama keeps the model in memory after the last question (its own default is 5 minutes). */
+const KEEP = '30m';
+
 export function createOllamaBrain(url: string, model: string, sendPicture: boolean): TutorBrain {
   const base = url.replace(/\/$/, '');
   const chat = async function* (input: TutorInput): AsyncGenerator<TutorStep> {
     const messages: any[] = buildMessages(input.text, input.history, input.board);
     if (sendPicture) {
       const png = await input.snapshot();
-      messages[messages.length - 1].images = [png.replace(/^data:image\/\w+;base64,/, '')];
+      if (png) messages[messages.length - 1].images = [png.replace(/^data:image\/\w+;base64,/, '')];
     }
     const send = (think: boolean) =>
       fetch(base + '/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model, messages, stream: true, ...(think ? { think: false } : {}), options: { temperature: 0.6, num_predict: 500 } }),
+        // keep_alive: stay loaded for the lesson, so it isn't reloaded between questions
+        body: JSON.stringify({ model, messages, stream: true, keep_alive: KEEP, ...(think ? { think: false } : {}), options: { temperature: 0.6, num_predict: 500 } }),
         signal: input.signal,
       });
     let r = await send(true);
@@ -203,12 +207,26 @@ export function createOllamaBrain(url: string, model: string, sendPicture: boole
           const j = JSON.parse(line);
           if (j.error) throw new Error(j.error);
           const t = j.message?.content;
-          if (t) yield t as string;
+          if (t) {
+            got = true;
+            yield t as string;
+          }
         }
       }
     }
+    let got = false;
     yield* streamToSteps(text(), input.signal);
+    if (!got && !input.signal.aborted) {
+      yield { say: "Sorry, I didn't manage an answer that time (the model ran out of room while thinking). Could you ask again, maybe a bit more simply?" };
+    }
   };
+  /** Load the model and read the (unchanging) instructions now, so the first question is quick. */
+  const warmUp = () =>
+    fetch(base + '/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, messages: buildMessages('', [], { page: 1, pageCount: 1, items: [], view: { x: 0, y: 0, w: 0, h: 0 } }).slice(0, 1), stream: false, keep_alive: KEEP, think: false, options: { num_predict: 1 } }),
+    }).catch(() => {});
   return {
     id: 'ollama',
     name: `AI tutor · ${model} (Ollama on this computer)`,
@@ -218,6 +236,7 @@ export function createOllamaBrain(url: string, model: string, sendPicture: boole
       if (!models.some((m) => m === model || m.split(':')[0] === model.split(':')[0])) {
         throw new Error(`Ollama is running but doesn't have “${model}”. Run: ollama pull ${model}`);
       }
+      void warmUp(); // in the background: the room opens straight away
     },
     greet: (input) => chat(input),
     respond: (input) => chat(input),
