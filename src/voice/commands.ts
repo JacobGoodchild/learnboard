@@ -5,7 +5,7 @@
  */
 
 export type VoiceCommand =
-  | { do: 'undo' | 'redo' | 'newPage' | 'nextPage' | 'prevPage' | 'zoomIn' | 'zoomOut' | 'fit' | 'removeLast' | 'instantOn' | 'instantOff' | 'mathsEditor' }
+  | { do: 'undo' | 'redo' | 'newPage' | 'nextPage' | 'prevPage' | 'zoomIn' | 'zoomOut' | 'fit' | 'removeLast' | 'instantOn' | 'instantOff' | 'mathsEditor' | 'dictateOn' | 'dictateOff' }
   | { do: 'tool'; tool: 'pen' | 'highlighter' | 'eraser' | 'select' | 'hand' | 'text' | 'laser' }
   | { do: 'colour'; colour: string; label: string };
 
@@ -33,6 +33,8 @@ export function voiceCommand(said: string): VoiceCommand | null {
   if (/^(rub (?:that|it) out|delete (?:that|it)|remove (?:that|it)|erase (?:that|it)|get rid of (?:that|it)|scrap that)$/.test(t)) return { do: 'removeLast' };
   if (/^(?:turn on |switch on )?instant maths(?: on)?$/.test(t)) return { do: 'instantOn' };
   if (/^(?:turn off |switch off )instant maths$|^instant maths off$/.test(t)) return { do: 'instantOff' };
+  if (/^(?:start (?:writing|dictating|dictation)|dictate|dictation on|write what i say)$/.test(t)) return { do: 'dictateOn' };
+  if (/^(?:stop (?:writing|dictating|dictation)|dictation off|that'?s it|finished writing)$/.test(t)) return { do: 'dictateOff' };
   if (/^(?:open (?:the )?)?maths editor$|^type (?:some )?maths$/.test(t)) return { do: 'mathsEditor' };
   const tool = /^(?:(?:use|pick|get|give me) )?(?:the |a )?(pen|highlighter|eraser|rubber|select(?:ion)?(?: tool)?|hand(?: tool)?|move tool|text(?: tool)?|laser(?: pointer)?)$/.exec(t);
   if (tool) {

@@ -182,7 +182,8 @@ class Reader {
       this.i++;
       const inner = render(this.seq());
       if (this.peek()?.v === ')') this.i++;
-      a = { tex: `(${inner})`, inner };
+      // tall things inside (fractions) get brackets that grow to fit
+      a = { tex: /\\frac|\\sqrt|\\int/.test(inner) ? `\\left(${inner}\\right)` : `(${inner})`, inner };
     } else if (t.v === '√' || t.v === '∛') {
       this.i++;
       const arg = this.atom();
@@ -345,4 +346,21 @@ export function writeCommand(text: string): string | null {
   if (!m) return null;
   const tex = renderTokens(tokenize(m[1]).filter((t) => t.t !== 'word' || !/^(the|that|this|down|equation|expression|please)$/.test(t.v)));
   return tex && /[\d a-z\\]/i.test(tex) ? tex : null;
+}
+
+/** A whole spoken line for the board, words and maths together: "so x equals five" → \text{so } x = 5. */
+export function sentenceToLatex(said: string): string {
+  const mixed = mathsInSpeech(said.trim());
+  const parts = mixed.split(/\$([^$]*)\$/);
+  const out: string[] = [];
+  parts.forEach((p, i) => {
+    if (i % 2) out.push(p);
+    else {
+      let words = p.replace(/[{}\\$#%&_^~]/g, '').replace(/\s+/g, ' ');
+      if (i === 0) words = words.trimStart();
+      if (i === parts.length - 1) words = words.trimEnd();
+      if (words.trim()) out.push(`\\text{${words}}`);
+    }
+  });
+  return out.join('').trim();
 }

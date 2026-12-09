@@ -22,6 +22,7 @@ describe('spoken maths to LaTeX', () => {
     ['open bracket x plus three close bracket open bracket x minus two close bracket', '(x + 3)(x - 2)'],
     ['two open bracket x plus one close bracket equals six', '2(x + 1) = 6'],
     ['x plus one all over two', '\\frac{x + 1}{2}'],
+    ['open bracket x minus thirteen over two close bracket squared', '\\left(x - \\frac{13}{2}\\right)^{2}'],
     ['x equals minus b plus or minus root b squared minus four a c all over two a', 'x = \\frac{-b \\pm \\sqrt{b^{2} - 4ac}}{2a}'],
     ['sine of x', '\\sin x'],
     ['sine squared x plus cos squared x equals one', '\\sin^{2} x + \\cos^{2} x = 1'],
@@ -56,5 +57,14 @@ describe('finding the maths in a sentence', () => {
     expect(writeCommand('write x squared plus one')).toBe('x^{2} + 1');
     expect(writeCommand('put x equals three on the board')).toBe('x = 3');
     expect(writeCommand('what is x squared')).toBeNull();
+  });
+});
+
+import { sentenceToLatex } from './spokenMaths';
+describe('dictated lines', () => {
+  it('keeps words as words and maths as maths', () => {
+    expect(sentenceToLatex('so x equals five')).toBe('\\text{so }x = 5');
+    expect(sentenceToLatex('complete the square')).toBe('\\text{complete the square}');
+    expect(sentenceToLatex('x squared minus four equals zero so x equals two')).toBe('x^{2} - 4 = 0\\text{ so }x = 2');
   });
 });

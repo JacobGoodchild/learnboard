@@ -56,6 +56,8 @@ Live site: https://jacobgoodchild.github.io/learnboard/
   browser's built-in recognition or a private on-device option (Whisper base.en, ~80 MB, after asking)
 - Voice commands, so you can keep your hands off the trackpad: "undo", "rub that out", "new page",
   "next page", "zoom in", "red pen", "eraser", "turn on instant maths"
+- Dictation: say "start writing" and everything you say goes on the board line by line, words and
+  maths together ("so x equals thirteen over two plus or minus three over two"), until "stop writing"
 - The tutor speaks with your browser's voices (picker and speed in Settings)
 - Lesson timer, lesson history, templates, end-of-lesson summary
 

@@ -61,7 +61,7 @@ import { brainFor } from '../tutor/brains';
 import { brainManager } from '../tutor/llm/manager';
 import { convertInkToMath, readStudentWriting } from '../handwriting/convert';
 import { setupAutoMath } from '../handwriting/autoMath';
-import { mathsInSpeech, writeCommand } from '../voice/spokenMaths';
+import { mathsInSpeech, sentenceToLatex, writeCommand } from '../voice/spokenMaths';
 import { voiceCommand, type VoiceCommand } from '../voice/commands';
 import { WhisperEngine } from '../voice/whisper';
 
@@ -73,6 +73,9 @@ export class Room {
   speaker = new Speaker();
   listener = new Listener();
   private autoMath!: ReturnType<typeof setupAutoMath>;
+  private dictating = false;
+  private lastDictated: MathObject | null = null;
+  private dictateToast: HTMLElement | null = null;
   tiles = new Tiles();
   captions = new Captions();
   chat = new ChatPanel();
@@ -839,6 +842,13 @@ export class Room {
         void this.runVoiceCommand(cmd);
         return;
       }
+      // dictation: every line they say goes on the board, words and maths together
+      if (this.dictating) {
+        const line = sentenceToLatex(text);
+        this.captions.show('user', text);
+        if (line) void this.writeSpokenMaths(line, true);
+        return;
+      }
       // "write x squared plus one": straight onto the board as the student's own maths
       const write = writeCommand(text);
       if (write) {
@@ -882,6 +892,22 @@ export class Room {
       case 'instantOn': await this.autoMath.enable(); b.setStyle({}); return;
       case 'instantOff': this.autoMath.disable(); b.setStyle({}); return done('Instant maths is off');
       case 'mathsEditor': return openMathEditor(b);
+      case 'dictateOn': {
+        this.dictating = true;
+        this.lastDictated = null;
+        if (!this.listener.listening) this.listener.start(true);
+        this.dictateToast?.remove();
+        this.dictateToast = toast('Writing what you say. Say “stop writing” when you’ve finished.', {
+          ms: 3_600_000,
+          action: { label: 'Stop', run: () => void this.runVoiceCommand({ do: 'dictateOff' }) },
+        });
+        return;
+      }
+      case 'dictateOff':
+        this.dictating = false;
+        this.dictateToast?.remove();
+        if (this.listener.listening && !settings.get('handsFree')) this.listener.stop();
+        return done('Stopped writing what you say');
       case 'tool': b.setTool(c.tool); return done(`${c.tool[0].toUpperCase()}${c.tool.slice(1)}`);
       case 'colour':
         b.setStyle({ color: c.colour === 'ink' ? inkColorFor(b.paper) : c.colour });
@@ -890,15 +916,23 @@ export class Room {
     }
   }
 
-  /** Maths the student said ("write …"), placed on the board in their pen colour. */
-  private async writeSpokenMaths(latex: string) {
+  /** Maths the student said ("write …"), placed on the board in their pen colour. Dictated lines go one under another. */
+  private async writeSpokenMaths(latex: string, dictated = false) {
     try {
       const c = this.board.viewCenter();
       const obj = await MathObject.create(latex, { color: this.board.style.color, size: 32, left: c.x, top: c.y });
       (obj as any).author = 'user';
-      this.board.findFreeSpot(obj);
+      const prev = dictated && this.lastDictated && this.board.canvas.getObjects().includes(this.lastDictated) ? this.lastDictated : null;
+      if (prev) {
+        const r = prev.getBoundingRect();
+        obj.setPositionByOrigin(new Point(r.left, r.top + r.height + 14), 'left', 'top');
+        obj.setCoords();
+        // leave room below for the captions
+        this.board.ensureVisible({ x: r.left, y: r.top + r.height, w: obj.getScaledWidth(), h: obj.getScaledHeight() + 160 });
+      } else this.board.findFreeSpot(obj);
       this.board.add(obj, { select: false, commit: true });
-      toast('Written on the board', { ms: 4000, action: { label: 'Undo', run: () => void this.board.undo() } });
+      if (dictated) this.lastDictated = obj;
+      else toast('Written on the board', { ms: 4000, action: { label: 'Undo', run: () => void this.board.undo() } });
     } catch {
       toast("Sorry, I couldn't write that. Try saying it a little differently, or press M to type it.");
     }
