@@ -156,6 +156,7 @@ export class Room {
     this.applyBrainSetting(false);
     brainManager.restore();
     window.addEventListener('beforeunload', () => this.save());
+    this.watchOtherTabs();
     if (first) {
       showWelcome({
         demo: () => this.tutor.ask('Start the demo lesson'),
@@ -538,6 +539,36 @@ export class Room {
     if (!obj) return;
     if (!getAnimation(id)?.tool) this.board.findFreeSpot(obj);
     this.board.add(obj, { select: true });
+  }
+
+  /**
+   * Two tabs on the same lesson would save over each other. Tabs tell each other which lesson they
+   * have open (on this device only), and warn when it's the same one.
+   */
+  private watchOtherTabs() {
+    if (typeof BroadcastChannel === 'undefined') return;
+    const ch = new BroadcastChannel('learnboard-tabs');
+    let warnedFor = '';
+    const warn = () => {
+      if (warnedFor === this.lesson?.id) return;
+      warnedFor = this.lesson.id;
+      toast('This lesson is also open in another tab. Use one tab at a time, or changes in one can overwrite the other.', { ms: 15000 });
+    };
+    ch.onmessage = (e) => {
+      const m = e.data as { type: 'open' | 'here'; lesson: string };
+      if (!this.lesson || m.lesson !== this.lesson.id) return;
+      if (m.type === 'open') ch.postMessage({ type: 'here', lesson: this.lesson.id });
+      warn();
+    };
+    let announced = '';
+    const announce = () => {
+      if (!this.lesson || announced === this.lesson.id) return;
+      announced = this.lesson.id;
+      ch.postMessage({ type: 'open', lesson: this.lesson.id });
+    };
+    announce();
+    // and again whenever a different lesson is opened
+    setInterval(announce, 2000);
   }
 
   /** "Ask the tutor" on a selection: the question names what's selected, and the board summary marks it. */
