@@ -1,5 +1,9 @@
 import { ANIMATIONS } from '../../animations/library';
 import type { BoardAction, BoardSummary, ChatTurn, TutorStep } from '../types';
+import { TOPICS, makeQuestion, topicFromText, type Question } from '../practice';
+
+/** The last practice question the model set with [question: …]; its answer is known exactly. */
+let practice: Question | null = null;
 
 /**
  * How language-model brains talk to the room.
@@ -24,6 +28,7 @@ Write each step of working on the board as its own $$...$$ line.
 [circle]   circles the last thing written on the board
 [animation: NAME]   inserts an animation. NAME is one of: ${anims}
 [new page]   starts a clean page
+[question: TOPIC]   sets a practice question whose correct answer you will be told. TOPIC is one of: ${TOPICS.map((t) => t.name.toLowerCase()).join(', ')}
 Use board commands only when they help.
 If the board description includes the student's handwriting, check their working line by line: say which line has the first mistake and give a hint rather than the answer. The reading can be slightly wrong, so if a line looks odd, ask what they meant.
 Never use Markdown headings, tables or bullet lists. British spelling.`;
@@ -52,6 +57,13 @@ export function describeBoard(b: BoardSummary): string {
     lines.push(`The student has also written by hand (${ink} pen strokes); you cannot read handwriting, so ask them what they wrote if it matters.`);
   }
   if (!b.items.length) lines.push('The board is empty.');
+  // a practice question set with [question: …] that is still on the board: give the model its answer
+  if (practice && tutor.some((i) => i.kind === 'math' && i.content === practice!.latex)) {
+    lines.push(
+      `The practice question on the board is $${practice.latex}$. Its correct answer is ${practice.answerSaid}; worked solution: ${practice.solution.map((l) => `$${l}$`).join(', ')}. ` +
+        "Use this to mark the student's answer. Don't reveal it unless they ask or have tried twice.",
+    );
+  }
   return lines.join(' ');
 }
 
@@ -158,14 +170,14 @@ export class ReplyParser {
 
   /** Index of a "[" that starts a known command (not an interval like [0, 1]). */
   private findCommandStart(): number {
-    const re = /\[(plot|note|circle|animation|new page|clear|underline|box|highlight)/gi;
+    const re = /\[(plot|note|circle|animation|new page|clear|underline|box|highlight|question)/gi;
     const m = re.exec(this.buf);
     if (m) return m.index;
     // a "[" at the very end might be the start of a command still streaming
     const last = this.buf.lastIndexOf('[');
     if (last >= 0 && last > this.buf.length - 14 && !this.buf.slice(last).includes(']')) {
       const tail = this.buf.slice(last + 1).toLowerCase();
-      if (['plot', 'note', 'circle', 'animation', 'new page', 'clear', 'underline', 'box', 'highlight'].some((c) => c.startsWith(tail) || tail.startsWith(c))) return last;
+      if (['plot', 'note', 'circle', 'animation', 'new page', 'clear', 'underline', 'box', 'highlight', 'question'].some((c) => c.startsWith(tail) || tail.startsWith(c))) return last;
     }
     return -1;
   }
@@ -192,6 +204,10 @@ function parseCommand(body: string): BoardAction | null {
       const name = arg.toLowerCase();
       const def = ANIMATIONS.find((a) => name.includes(a.id) || a.id.includes(name.replace(/\s+/g, '-')) || a.title.toLowerCase().includes(name));
       return def ? { type: 'insert_animation', animation: def.id } : null;
+    }
+    case 'question': {
+      practice = makeQuestion(topicFromText(arg) ?? topicFromText(arg.replace(/s$/, '')));
+      return { type: 'write_latex', latex: practice.latex, color: '#2f6fd6' };
     }
     case 'new page':
       return { type: 'new_page' };

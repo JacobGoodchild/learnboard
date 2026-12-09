@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ReplyParser } from './protocol';
+import { ReplyParser, describeBoard } from './protocol';
+import type { BoardSummary } from '../types';
 
 function run(chunks: string[]) {
   const p = new ReplyParser();
@@ -56,6 +57,22 @@ describe('reply parser', () => {
 
   it('writes an unfinished \\[ block at the end', () => {
     expect(run(['Look: \\[ y = mx + c'])).toEqual([{ say: 'Look:' }, { action: { type: 'write_latex', latex: 'y = mx + c' } }]);
+  });
+
+  it('sets practice questions and then tells the model the answer', () => {
+    const steps = run(['Try this one.\n[question: differentiation]']);
+    const act = (steps[1] as { action: { type: string; latex: string } }).action;
+    expect(act.type).toBe('write_latex');
+    expect(act.latex).toContain('\\frac{dy}{dx}');
+    const board = {
+      page: 1,
+      pageCount: 1,
+      items: [{ id: 'a', kind: 'math', author: 'tutor', content: act.latex, rect: { x: 0, y: 0, w: 10, h: 10 } }],
+      view: { x: 0, y: 0, w: 100, h: 100 },
+    } as BoardSummary;
+    expect(describeBoard(board)).toMatch(/Its correct answer is \$\\frac\{dy\}\{dx\} = /);
+    // once it's gone from the board, the answer isn't mentioned
+    expect(describeBoard({ ...board, items: [] })).not.toMatch(/correct answer/);
   });
 
   it('does not split decimals', () => {

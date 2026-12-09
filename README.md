@@ -61,6 +61,9 @@ OLLAMA_ORIGINS=https://jacobgoodchild.github.io ollama serve
 
 then pull a model (`ollama pull qwen2.5:7b`) and press **Connect** in Settings.
 
+AI tutors can also set questions from the built-in practice generator (`[question: integration]`);
+they are then told the exact answer and worked solution, so even a small model marks reliably.
+
 Once the handwriting reader has been downloaded, the tutor is also told what the student has
 written with the pen (read line by line on the device), so it can check working. This can be
 turned off in **Settings → Tutor**.
