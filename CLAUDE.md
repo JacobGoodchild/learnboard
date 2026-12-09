@@ -5,7 +5,7 @@ Brief: online tutoring room (big whiteboard, instant LaTeX, voice, call layout, 
 Work on `main`, push little and often. On restart: read this file, `git log`, `git status`, never redo committed work.
 
 ## Wake-ups (send_later scheduled tasks)
-- Rolling: trig_01AzH3VkLiaz6JH8xoJN9wRj (04:36Z) — push back after commits (delete + recreate).
+- Rolling: trig_01A1gpELdTxnLrySZcu5eA6N (04:56Z) — push back after commits (delete + recreate).
 - Backups: trig_01QPuzakLQeyYjCpdWKGXT41 (23:00Z), trig_01LExJexLjtNexvbME5JzbWt (00:30Z),
   trig_01QkQfuTrtnEg9xPyDqf9uwg (02:00Z), trig_01VJPfwKuqtr4jhfb2N9f4Hc (03:30Z),
   trig_01P6AdL5BQgiiXcfyZqTiSgL (05:00Z), trig_015JkaigXaZSY1QHDw1KUw1n (06:30Z).
@@ -60,6 +60,7 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
   screens (zoom controls move beside it under 700px tall). Copy LaTeX button. Stylus eraser end / side button erase.
   Practice: +linear, expand, fractions, indices (10 topics), 'unfinished' verdict, topic picker chips. Undo history capped
   by size (busy page was 330 MB). iOS speech unlock on first tap; build target includes safari15 (no static blocks).
+- 04:00 Self-view camera on You tile (local only), take-a-photo insert (menu on the image button), README Pages steps.
 
 ## Next
 - Polish, bug hunt.
