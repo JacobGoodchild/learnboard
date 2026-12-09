@@ -105,6 +105,9 @@ Board actions: `write_latex`, `write_text`, `sticky_note`, `draw_shape`, `draw_a
 (`brainFor`) and add a card for it in `src/app/tutorSettings.ts`. Language-model brains can reuse
 `src/tutor/llm/protocol.ts`, which turns plain model text (`$$…$$` lines and `[plot: …]`-style
 commands) into these steps, so even small models can drive the board.
+Every action is checked before it runs (`src/tutor/sanitize.ts`): fields of the wrong type are
+dropped or fixed, and an action missing what it needs is skipped with a warning in the console,
+so a confused brain can't break the board.
 
 ## Privacy
 
