@@ -241,9 +241,9 @@ function anim(id: string, title: string, say: string): () => AsyncGenerator<Tuto
 
 async function* capabilities(): AsyncGenerator<TutorStep> {
   yield {
-    say: "I'm the demo tutor. I follow a script, so I don't really understand you yet, but I show what a tutor can do in this room: write maths, draw, highlight your working, plot graphs and drop in animations. You can switch to an AI tutor in Settings.",
+    say: "I'm the demo tutor. I follow a script rather than really understanding you, but I can still help: I can solve equations like 3x + 5 = 20, differentiate or integrate polynomials, look up formulas, plot graphs, show animations, and set practice questions and mark your answers. For a tutor that understands anything you say, switch to an AI tutor in Settings.",
   };
-  yield { suggest: SUGGEST_START };
+  yield { suggest: ['Solve x^2 - 5x + 6 = 0', 'Differentiate 3x^2 - 4x + 1', "What's the cosine rule?", 'Give me a practice question', 'Start the demo lesson'] };
 }
 
 function extractEquation(text: string): string | null {
