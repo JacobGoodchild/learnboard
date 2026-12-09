@@ -28,6 +28,7 @@ import {
   WandSparkles,
   Zap,
   ClipboardCopy,
+  MessageCircleQuestion,
 } from 'lucide';
 import type { Board, Tool } from '../board/board';
 import { InkStroke, MathObject, GraphObject, EmbedObject } from '../board/objects';
@@ -76,6 +77,7 @@ export interface RailActions {
   insertFile: () => void;
   openAnimations: () => void;
   convertInk: () => void;
+  askAbout: () => void;
 }
 
 /** Can this LaTeX be drawn as a graph (e.g. "y = x^2 - 4" or "f(x) = \\sin x")? */
@@ -290,6 +292,9 @@ export function buildOptionsBar(board: Board, actions: RailActions) {
       }
       if (!sel.every((o) => o instanceof EmbedObject || o.kind === 'image')) {
         bar.append(...swatches(PEN_COLORS, s.color, (c) => board.setStyle({ color: c })), sep());
+      }
+      if (!sel.every((o) => o instanceof EmbedObject && getAnimation(o.animId)?.tool)) {
+        bar.append(btn('Ask the tutor', MessageCircleQuestion, actions.askAbout, 'Ask the tutor about what you have selected'), sep());
       }
       const locked = sel.every((o) => (o as any).locked);
       bar.append(

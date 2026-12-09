@@ -78,4 +78,19 @@ describe('reply parser', () => {
   it('does not split decimals', () => {
     expect(run(['The answer is 3.5 metres. Next.'])).toEqual([{ say: 'The answer is 3.5 metres.' }, { say: 'Next.' }]);
   });
+
+  it('tells the model what the student has selected', () => {
+    const rect = { x: 0, y: 0, w: 10, h: 10 };
+    const text = describeBoard({
+      page: 1,
+      pageCount: 1,
+      view: rect,
+      items: [
+        { id: 'a', kind: 'math', author: 'tutor', content: 'x^2 = 4', rect },
+        { id: 'b', kind: 'ink', author: 'user', rect, selected: true },
+        { id: 'c', kind: 'math', author: 'user', content: 'x = 2', rect, selected: true },
+      ],
+    });
+    expect(text).toContain('The student has selected (highlighted) on the board: handwriting; maths: x = 2.');
+  });
 });

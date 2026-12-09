@@ -41,6 +41,23 @@ describe('demo tutor practice', () => {
     expect(summary).toContain('2 questions on solving quadratics; 1 answered correctly, 1 of them first time.');
   });
 
+  it('answers "Ask the tutor" about selected maths with a similar practice question', async () => {
+    const brain = createDemoBrain();
+    const cases: [string, string][] = [
+      ['x^2 - 5x + 6 = 0', 'quadratic'],
+      ['\\int_0^2 3x\\,dx', 'integration'],
+      ['(x + 3)(x - 2)', 'expanding'],
+      ['2^{x+1} = 16', 'indices'],
+      ['3x + 4 = 19', 'linear'],
+    ];
+    for (const [tex, word] of cases) {
+      const steps = await turn(brain, `Can you help me with $${tex}$?`);
+      expect(said(steps)).toContain(tex);
+      const chips = steps.flatMap((s) => ('suggest' in s ? s.suggest : []));
+      expect(chips[0], tex).toContain(word);
+    }
+  });
+
   it('offers every topic, and each choice sets a question on it', async () => {
     const brain = createDemoBrain();
     const chips = (await turn(brain, 'A different topic')).flatMap((s) => ('suggest' in s ? s.suggest : []));

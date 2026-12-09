@@ -35,7 +35,7 @@ import {
 import { AnimationHost } from '../animations/host';
 import { getAnimation } from '../animations/library';
 import { Board, type Tool } from '../board/board';
-import { MathObject, GraphObject, InkStroke } from '../board/objects';
+import { MathObject, GraphObject, InkStroke, EmbedObject } from '../board/objects';
 import type { Background } from '../board/paper';
 import { debounce, uid } from '../core/events';
 import { resolvedPaper, resolvedTheme, settings } from '../core/settings';
@@ -250,6 +250,7 @@ export class Room {
       insertFile: () => this.insertMenu(),
       openAnimations: () => this.anims.openGallery((def) => this.insertAnimation(def.id)),
       convertInk: () => convertInkToMath(this.board),
+      askAbout: () => void this.askAboutSelection(),
     };
     const opt = buildOptionsBar(this.board, actions);
     this.zoomLabel = h('button', { class: 'zoom-label', 'aria-label': 'Reset zoom to 100%', 'data-tip': 'Reset to 100%', onclick: () => this.board.setZoom(1) }, '100%') as HTMLButtonElement;
@@ -537,6 +538,25 @@ export class Room {
     if (!obj) return;
     if (!getAnimation(id)?.tool) this.board.findFreeSpot(obj);
     this.board.add(obj, { select: true });
+  }
+
+  /** "Ask the tutor" on a selection: the question names what's selected, and the board summary marks it. */
+  async askAboutSelection() {
+    const sel = this.board.selected();
+    if (!sel.length) return;
+    const parts: string[] = [];
+    for (const o of sel) {
+      if (o instanceof MathObject) parts.push(`$${o.latex}$`);
+      else if (o instanceof GraphObject) parts.push(`the graph of ${o.fns.map((f) => `$${f.expr}$`).join(' and ') || 'these axes'}`);
+      else if (typeof (o as any).text === 'string' && (o as any).text.trim()) parts.push(`“${(o as any).text.trim().slice(0, 200)}”`);
+      else if (o.kind === 'image') parts.push('this picture');
+      else if (o instanceof EmbedObject) parts.push(`the ${getAnimation(o.animId)?.title.toLowerCase() ?? 'animation'}`);
+    }
+    if (sel.some((o) => o instanceof InkStroke)) parts.push('what I’ve written here');
+    const what = [...new Set(parts)].slice(0, 4);
+    const list = what.length > 1 ? `${what.slice(0, -1).join(', ')} and ${what[what.length - 1]}` : what[0] ?? 'this';
+    this.chat.setOpen(true);
+    await this.tutor.ask(`Can you help me with ${list}?`);
   }
 
   /** The insert button: straight to the file picker, or a choice when there's a camera too. */

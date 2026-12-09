@@ -207,6 +207,46 @@ function extractEquation(text: string): string | null {
   return m[1].replace(/[?.!]+$/, '').trim();
 }
 
+/** "Can you help me with …" about something selected on the board. */
+async function* helpWith(input: TutorInput, latex: string | undefined, practice: Practice): AsyncGenerator<TutorStep> {
+  const picked = input.board.items.filter((i) => i.selected);
+  if (practice.current) {
+    // about their own working: mark it; otherwise a nudge
+    if (picked.some((i) => i.author === 'user')) yield* check(input, practice);
+    else yield* drain(practice.hint());
+    return;
+  }
+  const topic = latex ? topicFromText(guessTopic(latex)) : null;
+  if (latex) {
+    yield { say: `Let's look at $${latex}$.` };
+    yield {
+      say: "I'm the scripted demo tutor, so I can't work through your own maths. An AI tutor can: turn one on in Settings, Tutor. I can set you a similar question to practise, though.",
+    };
+    yield { suggest: [topic ? `Practise ${topicLabel(topic)}` : 'Give me a practice question', 'Pick a topic'] };
+  } else if (picked.some((i) => i.kind === 'ink')) {
+    yield {
+      say: "As the scripted demo tutor I can't read handwriting. Select it and press To maths to turn it into typed maths, or turn on an AI tutor in Settings, Tutor, which can read it.",
+    };
+    yield { suggest: SUGGEST_START };
+  } else {
+    yield { say: "I'm the scripted demo tutor, so I only know a few moves. Try one of these, or turn on an AI tutor in Settings." };
+    yield { suggest: SUGGEST_START };
+  }
+}
+
+/** A rough topic for some LaTeX, so the demo can offer a similar question. */
+function guessTopic(tex: string): string {
+  if (/\\int/.test(tex)) return 'integration';
+  if (/\\frac\{d|dy|f'/.test(tex)) return 'differentiation';
+  if (/\\begin\{aligned\}|y.*=.*\\\\/.test(tex)) return 'simultaneous';
+  if (/x\^\{?2/.test(tex) && /= ?0/.test(tex)) return 'quadratic';
+  if (/\^\{?x|\^\{x/.test(tex)) return 'indices';
+  if (/\)\s*\(/.test(tex)) return 'expand';
+  if (/\\frac\{\d+\}\{\d+\}\s*[+-]/.test(tex)) return 'fractions';
+  if (/x/.test(tex) && /=/.test(tex)) return 'linear';
+  return '';
+}
+
 export function createDemoBrain(): TutorBrain {
   const practice = new Practice();
   return {
@@ -221,6 +261,11 @@ export function createDemoBrain(): TutorBrain {
       const latex = /\$([^$]+)\$/.exec(input.text)?.[1];
       const eq = extractEquation(input.text);
       const wantsQuestion = /question|practi[cs]e|try one|let me try|another|quiz|test me|different topic/.test(t);
+      if (/^can you help me with /.test(t)) {
+        // from "Ask the tutor" on something selected
+        yield* helpWith(input, latex, practice);
+        return;
+      }
       if (practice.current && !wantsQuestion && /\d|=/.test(t) && !/^(plot|graph|draw|sketch)\b/.test(t)) {
         // looks like an answer to the question on the go
         yield* drain(practice.mark(input.text, 'typed'));

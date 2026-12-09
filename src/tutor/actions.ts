@@ -312,6 +312,7 @@ export class TutorHands {
   summary(): BoardSummary {
     const b = this.board;
     const info = this.hooks.pageInfo();
+    const selected = new Set(b.selected());
     const items = b.canvas.getObjects().map((o) => {
       const r = this.rectOf(o);
       let content: string | undefined;
@@ -325,6 +326,7 @@ export class TutorHands {
         author: o.author,
         content,
         rect: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) },
+        ...(selected.has(o) ? { selected: true } : {}),
       };
     });
     const v = b.visibleRect();

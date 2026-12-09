@@ -56,6 +56,11 @@ export function describeBoard(b: BoardSummary): string {
   } else if (ink) {
     lines.push(`The student has also written by hand (${ink} pen strokes); you cannot read handwriting, so ask them what they wrote if it matters.`);
   }
+  const sel = b.items.filter((i) => i.selected);
+  if (sel.length) {
+    const what = sel.map((i) => (i.kind === 'ink' ? 'handwriting' : describe(i))).filter(Boolean);
+    lines.push(`The student has selected (highlighted) on the board: ${[...new Set(what)].join('; ')}.`);
+  }
   if (!b.items.length) lines.push('The board is empty.');
   // a practice question set with [question: …] that is still on the board: give the model its answer
   if (practice && tutor.some((i) => i.kind === 'math' && i.content === practice!.latex)) {

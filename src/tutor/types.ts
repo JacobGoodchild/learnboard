@@ -46,6 +46,8 @@ export interface BoardItemSummary {
   /** LaTeX, text or equation(s) where known. */
   content?: string;
   rect: Rect;
+  /** Selected on the board right now (e.g. the student pressed "Ask the tutor" about it). */
+  selected?: boolean;
 }
 
 export interface BoardSummary {
