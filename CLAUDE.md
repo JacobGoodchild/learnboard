@@ -90,6 +90,12 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
   (src/handwriting/autoMath.ts, setting autoMath, toggle in pen bar, skips words/circles/annotations),
   Say it in maths editor, hints escalate to steps, definite integrals, Ollama guide (src/app/ollamaGuide.ts),
   default Ollama model qwen3:4b. Backup wake-up trig_01QdEa7FRDgefY9GF7Bzer2y (11:48Z).
+- 11:45 Demo tutor answers "why?" with the idea behind its last method (IDEAS in demoBrain), bracket
+  equations give the AI exact answers (actions.ts bracketFacts), Convert-all-writing button / "convert my
+  writing" (autoMath.convertAll), ink dims while being read, "Check my answer" chip after a converted
+  line with "=" (ChatPanel.addSuggestion), spoken maths: all squared, degrees, percent of, fractions in
+  words, sums, limits, to the half, inverse trig, x bar, P(A|B), full quadratic formula; "read it out";
+  options bar edge fade on phones. Session ended ~12:05; all wake-ups deleted.
 
 ## Next
 - (idea) equationFacts could also use solveWithBrackets so the AI gets exact answers for bracket equations.
