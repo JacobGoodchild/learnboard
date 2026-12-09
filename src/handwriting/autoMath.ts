@@ -29,6 +29,17 @@ const overlap = (a: Box, b: Box) =>
   Math.max(0, Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left)) *
   Math.max(0, Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top));
 
+/** Did the reader just see words, not maths? ("Turning point", read as a long run of letters.) */
+export function looksLikeWords(latex: string): boolean {
+  const plain = latex.replace(/\\(?:text|mathrm|operatorname)\s*\{([^{}]*)\}/g, ' $1 ').replace(/\\[a-zA-Z]+/g, ' ');
+  const letters = (plain.match(/[a-zA-Z]/g) ?? []).length;
+  const maths = (plain.match(/[0-9=+\-^/<>()]/g) ?? []).length;
+  if (/\\text\s*\{[^{}]{4,}\}/.test(latex)) return true;
+  // a word of 5+ letters in a row that isn't a function name
+  const word = /[a-zA-Z]{5,}/.test(plain.replace(/\s+/g, ''));
+  return letters >= 6 && (maths === 0 || (word && letters > maths * 3));
+}
+
 /** Should this group of strokes be read as a line of maths? Pure geometry, so it can be tested. */
 export function looksLikeWriting(strokes: Box[], others: Box[]): boolean {
   if (!strokes.length) return false;
@@ -83,6 +94,7 @@ export function setupAutoMath(board: Board) {
       const latex = (await reader.recognize(rasterizeStrokes(strokes))).trim();
       // the student may have rubbed it out or carried on while it was being read
       if (!latex || !strokes.every((s) => board.canvas.getObjects().includes(s))) return;
+      if (looksLikeWords(latex)) return; // they wrote a note in words: keep their handwriting
       await replace(strokes, latex);
     } catch (e) {
       console.warn('Instant maths could not read that', e);

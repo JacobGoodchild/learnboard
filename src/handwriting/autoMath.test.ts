@@ -13,3 +13,17 @@ describe('instant maths: is it writing?', () => {
     expect(looksLikeWriting([b(10, 10, 30, 40), b(50, 10, 30, 40)], [b(0, 0, 300, 200)])).toBe(false);
   });
 });
+
+import { looksLikeWords } from './autoMath';
+describe('instant maths: words or maths?', () => {
+  it('keeps handwritten words as handwriting', () => {
+    expect(looksLikeWords('\\text{Turning point}')).toBe(true);
+    expect(looksLikeWords('Turningpoint')).toBe(true);
+    expect(looksLikeWords('readitstraight')).toBe(true);
+  });
+  it('converts maths, even with letters in it', () => {
+    for (const m of ['x^{2}-13x+40=0', '\\left(x-\\frac{13}{2}\\right)^{2}=\\frac{9}{4}', 'x=\\frac{13}{2}\\pm\\frac{3}{2}', '\\sin x+\\cos x', 'abc', 'y=mx+c', 'x+1']) {
+      expect(looksLikeWords(m), m).toBe(false);
+    }
+  });
+});
