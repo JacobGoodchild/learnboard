@@ -41,8 +41,9 @@ const PHRASES: [RegExp, string][] = [
   [/\bnegative\b/g, ' NEG '],
   [/\bplus\b/g, ' + '],
   [/\b([xyznk]) is\b(?! (?:the|a|an|not|it)\b)/g, ' $1 = '],
-  [/\bsquared\b/g, ' ^ 2 '],
-  [/\bcubed\b/g, ' ^ 3 '],
+  [/\bsquared\b/g, ' POW2 '],
+  [/\bcubed\b/g, ' POW3 '],
+  [/\bfactorial\b/g, ' ! '],
   [/\b(?:to the power of|to the power|raised to the power of|raised to the|to the)\s+(?=-|\d|minus\b|negative\b|NEG\b|[a-z]\b|zero\b|one\b|two\b|three\b|four\b|five\b|six\b|seven\b|eight\b|nine\b|ten\b|half\b|open\b|bracket)/g, ' ^ '],
   [/\bclose(?:d)? (?:the )?brackets?\b|\bclose parenthesis\b|\bend brackets?\b/g, ' ) '],
   [/\bopen brackets?\b|\bbrackets?\b|\bopen parenthesis\b/g, ' ( '],
@@ -55,7 +56,7 @@ const PHRASES: [RegExp, string][] = [
 
 type Tok = { t: 'num' | 'var' | 'op' | 'word'; v: string };
 
-const OPS = new Set(['+', '-', '×', '÷', '/', '=', '<', '>', '≤', '≥', '≠', '±', '^', '√', '∛', '(', ')', 'ALLOVER', 'DYDX', 'INT', 'DX', 'NEG', '%', '!']);
+const OPS = new Set(['+', '-', '×', '÷', '/', '=', '<', '>', '≤', '≥', '≠', '±', '^', 'POW2', 'POW3', '√', '∛', '(', ')', 'ALLOVER', 'DYDX', 'INT', 'DX', 'NEG', '%', '!']);
 
 /** Words and number words into tokens: "forty two point five" → 42.5, "two thirds" → 2 / 3. */
 export function tokenize(text: string): Tok[] {
@@ -198,7 +199,10 @@ class Reader {
     } else if (t.v.startsWith('\\')) {
       this.i++;
       let pow = '';
-      if (this.peek()?.v === '^') {
+      if (this.peek()?.v === 'POW2' || this.peek()?.v === 'POW3') {
+        pow = `^{${this.peek()!.v.slice(3)}}`;
+        this.i++;
+      } else if (this.peek()?.v === '^') {
         this.i++;
         const e = this.atom();
         if (e) pow = `^{${e.inner ?? e.tex}}`;
@@ -226,14 +230,26 @@ class Reader {
     } else {
       return null;
     }
-    // powers: x ^ 2, (x + 1) ^ 3, e ^ - x
-    while (this.peek()?.v === '^') {
-      this.i++;
-      let neg = '';
-      if (this.peek()?.v === '-' || this.peek()?.v === 'NEG') { neg = '-'; this.i++; }
-      const e = this.atom();
-      if (!e) break;
-      a = { tex: `${a.tex}^{${neg}${e.inner ?? e.tex}}` };
+    // powers: x squared, x ^ 2, (x + 1) ^ 3, e ^ - x, e ^ 2 x; and n factorial
+    for (;;) {
+      const nx = this.peek()?.v;
+      if (nx === 'POW2' || nx === 'POW3') {
+        this.i++;
+        a = { tex: `${a.tex}^{${nx.slice(3)}}` };
+      } else if (nx === '!') {
+        this.i++;
+        a = { tex: `${a.tex}!` };
+      } else if (nx === '^') {
+        this.i++;
+        let neg = '';
+        if (this.peek()?.v === '-' || this.peek()?.v === 'NEG') { neg = '-'; this.i++; }
+        const e = this.atom();
+        if (!e) break;
+        let exp = e.inner ?? e.tex;
+        // "e to the 2 x": a number then a letter is one power
+        if (/^\d+$/.test(exp) && this.peek()?.t === 'var') exp += this.atom()!.tex;
+        a = { tex: `${a.tex}^{${neg}${exp}}` };
+      } else break;
     }
     return a;
   }

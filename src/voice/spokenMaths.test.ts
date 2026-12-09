@@ -36,6 +36,12 @@ describe('spoken maths to LaTeX', () => {
     ['three times four', '3 \\times 4'],
     ['negative three', '-3'],
     ['x is five', 'x = 5'],
+    ['e to the two x', 'e^{2x}'],
+    ['x squared y', 'x^{2}y'],
+    ['n factorial', 'n!'],
+    ['a squared plus b squared equals c squared', 'a^{2} + b^{2} = c^{2}'],
+    ['pi r squared', '\\pi r^{2}'],
+    ['three over x squared', '\\frac{3}{x^{2}}'],
   ];
   for (const [said, tex] of cases) it(said, () => expect(speechToLatex(said)).toBe(tex));
 });
