@@ -82,8 +82,11 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
 
 - 05:25 Differentiation practice includes 1/x and root x terms; README 'Known limits' section.
 
+- 05:30 Demo tutor: equations with brackets / x/2, honest "can't do that" replies, shape formulas, fixed (x+1)^10 wrong answer, fuzz test.
+- 08:35 FINISHED. Worker was down ~05:30-08:35. All learnboard wake-ups fired; none left. CI green.
+
 ## Next
-- Polish, bug hunt.
+- (idea) equationFacts could also use solveWithBrackets so the AI gets exact answers for bracket equations.
 
 ## Known problems
 - WebLLM reply generation cannot be tested here: SwiftShader software GPU loads the model (6s) but loses the device after ~10 min with no token. Real GPUs needed. Reply path verified via fake Ollama server.
