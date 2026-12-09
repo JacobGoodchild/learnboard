@@ -63,6 +63,7 @@ import { convertInkToMath, readStudentWriting } from '../handwriting/convert';
 import { setupAutoMath } from '../handwriting/autoMath';
 import { mathsInSpeech, sentenceToLatex, writeCommand } from '../voice/spokenMaths';
 import { voiceCommand, type VoiceCommand } from '../voice/commands';
+import { speakable } from '../voice/mathSpeech';
 import { WhisperEngine } from '../voice/whisper';
 
 export class Room {
@@ -895,6 +896,16 @@ export class Room {
         b.commit();
         return toast('Removed', { ms: 4000, action: { label: 'Undo', run: () => void b.undo() } });
       }
+      case 'readBack': {
+        // the newest typed maths on the page, read aloud (and shown, in case the voice is off)
+        const maths = b.canvas.getObjects().filter((o): o is MathObject => o instanceof MathObject);
+        const last = maths[maths.length - 1];
+        if (!last) return done("There's no typed maths on this page to read yet");
+        const words = speakable(`$${last.latex}$`);
+        toast(words, { ms: 6000 });
+        void this.speaker.say(`$${last.latex}$`);
+        return;
+      }
       case 'convertAll': await this.autoMath.convertAll(); return;
       case 'instantOn': await this.autoMath.enable(); b.setStyle({}); return;
       case 'instantOff': this.autoMath.disable(); b.setStyle({}); return done('Instant maths is off');
@@ -1137,6 +1148,7 @@ export class Room {
       ['Tools and colours', '“eraser” / “pen” / “red pen”'],
       ['Handwriting to typed maths', '“turn on instant maths”'],
       ['Convert what you\'ve written', '“convert my writing”'],
+      ['Hear the last maths read out', '“read it out”'],
     ];
     const grid = (list: [string, string][], kbd: boolean) =>
       h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:4px 28px' },

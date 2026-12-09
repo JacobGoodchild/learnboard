@@ -17,6 +17,8 @@ describe('spoken board commands', () => {
     expect(voiceCommand('make it all into maths')).toEqual({ do: 'convertAll' });
     expect(voiceCommand('convert 5 metres to centimetres')).toBeNull();
     expect(voiceCommand('type up my working')).toEqual({ do: 'convertAll' });
+    expect(voiceCommand('read it out')).toEqual({ do: 'readBack' });
+    expect(voiceCommand('what did I write')).toEqual({ do: 'readBack' });
     expect(voiceCommand('instant maths off')).toEqual({ do: 'instantOff' });
   });
 
