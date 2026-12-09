@@ -96,6 +96,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // models etc. are cached by the app itself
+  if (url.pathname.includes('/models/')) return; // the site's own copy of a model: the app caches that too
   if (req.mode === 'navigate') {
     // the page: fresh from the network when online, cached copy when offline
     e.respondWith(

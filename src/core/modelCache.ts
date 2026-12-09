@@ -1,12 +1,34 @@
 /** Downloads of model files, kept in the browser's Cache Storage so they download only once. */
 const CACHE = 'learnboard-models-v1';
 
-export async function cachedFetch(url: string, onProgress?: (loaded: number, total: number) => void): Promise<ArrayBuffer> {
+/** What to tell people when a download is blocked ("Failed to fetch" means nothing to anyone). */
+export const BLOCKED_MESSAGE =
+  "Couldn't download it. Something is blocking the download: often school or work Wi-Fi, or an ad blocker. " +
+  "Try pausing your blocker for this site, or another network (a phone hotspot works), then try again.";
+
+/**
+ * Download `url` once and keep it. `mirrors` are tried first (the site's own copy, which works on
+ * networks that block the original host); the file is stored under `url` either way.
+ */
+export async function cachedFetch(url: string, onProgress?: (loaded: number, total: number) => void, mirrors: string[] = []): Promise<ArrayBuffer> {
   const cache = 'caches' in self ? await caches.open(CACHE) : null;
   const hit = await cache?.match(url);
   if (hit) return hit.arrayBuffer();
-  const res = await fetch(url);
-  if (!res.ok || !res.body) throw new Error(`Download failed (${res.status})`);
+  let res: Response | null = null;
+  let status = 0;
+  for (const src of [...mirrors, url]) {
+    try {
+      const r = await fetch(src);
+      if (r.ok && r.body) {
+        res = r;
+        break;
+      }
+      status = r.status;
+    } catch {
+      /* blocked or offline: try the next place */
+    }
+  }
+  if (!res || !res.body) throw new Error(status ? `Download failed (error ${status}). Please try again later.` : BLOCKED_MESSAGE);
   const total = Number(res.headers.get('content-length')) || 0;
   const reader = res.body.getReader();
   const parts: Uint8Array[] = [];

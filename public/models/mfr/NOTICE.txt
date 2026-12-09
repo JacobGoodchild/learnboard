@@ -1,0 +1,4 @@
+Pix2Text-MFR 1.5 (handwritten maths reader)
+Copied unchanged from https://huggingface.co/breezedeus/pix2text-mfr-1.5 when the site is built,
+so it can be downloaded on networks that block Hugging Face.
+Licence: MIT. Copyright (c) Breezedeus (https://github.com/breezedeus/Pix2Text).

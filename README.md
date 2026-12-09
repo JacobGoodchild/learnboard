@@ -35,7 +35,8 @@ Live site: https://jacobgoodchild.github.io/learnboard/
   into typed maths in the same place, size and colour (one tap undoes it). Notes in words and circles
   round work are left alone. Or select some writing and press **To maths**, or press the button beside
   Instant maths (or say "convert my writing") to convert everything already on the page. All of these use the Pix2Text-MFR
-  model (MIT), downloaded once (~120 MB, after asking) and run on your device
+  model (MIT), downloaded once (~120 MB, after asking) and run on your device. The site carries its own
+  copy of the model (added when it is built), so it also downloads on networks that block Hugging Face
 - **Say it**: speak maths and it's written properly, e.g. "x squared minus thirteen x plus forty
   equals zero" becomes $x^2 - 13x + 40 = 0$. Works when talking to the tutor, with "write …" to put it
   straight on the board, and with the **Say it** button in the maths editor. Fractions ("over",

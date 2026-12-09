@@ -24,6 +24,13 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - name: Copy the handwriting model into the site (MIT licence), for networks that block Hugging Face
+        run: |
+          mkdir -p public/models/mfr
+          for f in encoder_model.onnx decoder_model.onnx tokenizer.json; do
+            curl -sSfL --retry 3 -o "public/models/mfr/$f" "https://huggingface.co/breezedeus/pix2text-mfr-1.5/resolve/main/$f"
+          done
+          ls -la public/models/mfr
       - run: npm run build
       - name: Publish to the gh-pages branch
         uses: peaceiris/actions-gh-pages@v4

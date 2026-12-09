@@ -11,6 +11,9 @@ import { cachedFetch, isCached } from '../core/modelCache';
  */
 
 const REPO = 'https://huggingface.co/breezedeus/pix2text-mfr-1.5/resolve/main/';
+/** The site's own copy, added when it's built (see the deploy workflow), for networks that block Hugging Face. */
+const MIRROR = new URL(`${import.meta.env.BASE_URL}models/mfr/`, location.href).href;
+const get = (file: string, onProgress?: (loaded: number) => void) => cachedFetch(REPO + file, onProgress, [MIRROR + file]);
 export const MFR_SIZE_MB = 120;
 const SIZE = 384;
 export function isMfrCached(): Promise<boolean> {
@@ -51,9 +54,9 @@ export async function loadMfr(onProgress?: (text: string, progress?: number) => 
     onProgress?.(`Downloading the handwriting reader: ${mb} of ${MFR_SIZE_MB} MB`, Math.min(1, (encBytes + decBytes) / (MFR_SIZE_MB * 1e6)));
   };
   const [enc, dec, tok] = await Promise.all([
-    cachedFetch(REPO + 'encoder_model.onnx', (l) => ((encBytes = l), report())),
-    cachedFetch(REPO + 'decoder_model.onnx', (l) => ((decBytes = l), report())),
-    cachedFetch(REPO + 'tokenizer.json'),
+    get('encoder_model.onnx', (l) => ((encBytes = l), report())),
+    get('decoder_model.onnx', (l) => ((decBytes = l), report())),
+    get('tokenizer.json'),
   ]);
   onProgress?.('Starting the handwriting reader…');
   const encoder = await ort.InferenceSession.create(new Uint8Array(enc), { executionProviders: ['wasm'] });
