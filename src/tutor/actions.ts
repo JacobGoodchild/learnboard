@@ -1,4 +1,5 @@
 import { FabricObject, Point, Rect as FabricRect } from 'fabric';
+import { cleanAction } from './sanitize';
 import type { Board } from '../board/board';
 import { GraphObject, InkStroke, LineShape, MathObject, StickyNote, EmbedObject } from '../board/objects';
 import { inkColorFor } from '../board/paper';
@@ -177,7 +178,12 @@ export class TutorHands {
     return inkColorFor(this.board.paper);
   }
 
-  async run(a: BoardAction): Promise<void> {
+  async run(raw: BoardAction): Promise<void> {
+    const a = cleanAction(raw);
+    if (!a) {
+      console.warn('Skipped a tutor board action that could not be understood:', raw);
+      return;
+    }
     const b = this.board;
     switch (a.type) {
       case 'write_latex': {
