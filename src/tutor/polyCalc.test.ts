@@ -46,7 +46,10 @@ describe('solving equations', () => {
   it('uses the formula otherwise, and spots no real roots', () => {
     const s = solveEquation('x^2 - 2x - 1 = 0')!;
     expect(s.how).toBe('formula');
-    expect(s.answer).toBe('x ≈ -0.4142 or x ≈ 2.414');
+    expect(s.answer).toBe('x = 1 ± √2, which is about -0.4142 or 2.414');
+    expect(s.lines).toContain('x = 1 \\pm \\sqrt{2}');
+    expect(solveEquation('x^2 + 3x + 1 = 0')!.answer).toMatch(/^x = \(-3 ± √5\)\/2/);
+    expect(solveEquation('2x^2 - 6 = 0')!.lines).toContain('x = \\pm \\sqrt{3}');
     expect(solveEquation('x^2 + 1 = 0')!.how).toBe('none');
   });
   it('refuses what it cannot do', () => {

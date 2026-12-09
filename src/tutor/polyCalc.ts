@@ -172,10 +172,20 @@ export function solveEquation(text: string): Solution | null {
     return { lines, answer: `x = ${fracSaid(r1.n, r1.d)} or x = ${fracSaid(r2.n, r2.d)}`, how: 'factorise' };
   }
   lines.push(`x = \\frac{${-b} \\pm \\sqrt{${D}}}{${2 * a}}`);
+  // exact form: pull square factors out of the root, then cancel, e.g. (2 ± √8)/2 = 1 ± √2
+  let k = 1;
+  let m = D;
+  for (let f = 2; f * f <= m; f++) while (m % (f * f) === 0) { m /= f * f; k *= f; }
+  const g = gcd(gcd(Math.abs(b), k), 2 * a);
+  const [p, q, r] = [-b / g, k / g, (2 * a) / g];
+  const root = `${q === 1 ? '' : q}\\sqrt{${m}}`;
+  const exact = r === 1 ? `${p ? `${p} \\pm ` : '\\pm '}${root}` : `\\frac{${p ? `${p} \\pm ` : '\\pm '}${root}}{${r}}`;
+  const exactSaid = (r === 1 ? `${p ? `${p} ± ` : '±'}` : `(${p ? `${p} ± ` : '±'}`) + `${q === 1 ? '' : q}√${m}` + (r === 1 ? '' : `)/${r}`);
+  if (k > 1 || g > 1) lines.push(`x = ${exact}`);
   const x1 = (-b - Math.sqrt(D)) / (2 * a);
   const x2 = (-b + Math.sqrt(D)) / (2 * a);
   lines.push(`x \\approx ${sf(x1)} \\ \\text{or}\\ x \\approx ${sf(x2)}`);
-  return { lines, answer: `x ≈ ${sf(x1)} or x ≈ ${sf(x2)}`, how: 'formula' };
+  return { lines, answer: `x = ${exactSaid}, which is about ${sf(x1)} or ${sf(x2)}`, how: 'formula' };
 }
 
 /** For an unsolved linear or quadratic equation, its exact solution (small models slip on arithmetic). */
