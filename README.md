@@ -34,7 +34,8 @@ Live site: https://jacobgoodchild.github.io/learnboard/
 - Handwriting to maths: write it with the pen, select it, press **To maths**. Uses the
   Pix2Text-MFR model (MIT), downloaded once (~120 MB, after asking) and run on your device
 - Graph plotter for one or more functions (`y = …`, `x = c`), with a colour key; point at a curve
-  (select or hand tool) to read off its coordinates
+  (select or hand tool) to read off its coordinates, or tick **Mark key points** to label where curves
+  cross the axes, their turning points and where they meet
 - Maths renders in the chat and captions too
 - Interactive animations: unit circle, transformations of graphs, Argand diagram, tangent from first
   principles, Riemann sums, Newton–Raphson, Maclaurin series, normal and binomial distributions,
