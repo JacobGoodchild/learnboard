@@ -110,6 +110,18 @@ export class Room {
     this.buildLayout();
     this.board = new Board(this.boardArea.querySelector('.board-host') as HTMLElement);
     this.board.fingerDraws = settings.get('fingerDraws');
+    this.board.liveInsets = () => {
+      const host = this.boardArea.getBoundingClientRect();
+      const rail = this.boardArea.querySelector('.toolrail')?.getBoundingClientRect();
+      const strip = this.boardArea.querySelector('.pagestrip')?.getBoundingClientRect();
+      return {
+        left: rail && rail.width ? rail.right - host.left + 16 : 40,
+        top: 40,
+        right: 40,
+        // the page strip, plus room for a two-line caption above it
+        bottom: strip && strip.height ? host.bottom - strip.top + 70 : 130,
+      };
+    };
     this.board.snapShapes = settings.get('snapShapes');
     this.anims = new AnimationHost(this.board, this.boardArea);
     this.hands = new TutorHands(this.board, {

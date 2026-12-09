@@ -1193,17 +1193,24 @@ export class Board extends Emitter<BoardEvents> {
   }
 
   /** Pan (without zooming) just enough to make rect visible. */
+  /** Measured screen pixels hidden by floating toolbars right now (the room fills this in). */
+  liveInsets: () => { left: number; top: number; right: number; bottom: number } = () => this.insets;
+
   ensureVisible(b: { x: number; y: number; w: number; h: number }, animate = true) {
     const v = this.visibleRect();
-    const margin = 40 / this.canvas.getZoom();
+    const zoom = this.canvas.getZoom();
+    const ins = this.liveInsets();
+    const left = Math.max(40, Math.min(ins.left, this.canvas.width * 0.35)) / zoom;
+    const right = 40 / zoom;
+    const top = Math.max(40, Math.min(ins.top, this.canvas.height * 0.25)) / zoom;
+    // captions and the page strip sit over the bottom of the board
+    const bottom = Math.max(40, Math.min(ins.bottom, this.canvas.height * 0.25)) / zoom;
     let dx = 0;
     let dy = 0;
-    if (b.x < v.x + margin) dx = b.x - margin - v.x;
-    else if (b.x + b.w > v.x + v.w - margin) dx = Math.min(b.x + b.w + margin - (v.x + v.w), b.x - margin - v.x);
-    // more room at the bottom: captions and the page strip sit over the board there
-    const bottom = Math.min(130, this.canvas.height * 0.2) / this.canvas.getZoom();
-    if (b.y < v.y + margin) dy = b.y - margin - v.y;
-    else if (b.y + b.h > v.y + v.h - bottom) dy = Math.min(b.y + b.h + bottom - (v.y + v.h), b.y - margin - v.y);
+    if (b.x < v.x + left) dx = b.x - left - v.x;
+    else if (b.x + b.w > v.x + v.w - right) dx = Math.min(b.x + b.w + right - (v.x + v.w), b.x - left - v.x);
+    if (b.y < v.y + top) dy = b.y - top - v.y;
+    else if (b.y + b.h > v.y + v.h - bottom) dy = Math.min(b.y + b.h + bottom - (v.y + v.h), b.y - top - v.y);
     if (!dx && !dy) return;
     const vpt = [...this.canvas.viewportTransform] as TMat2D;
     const z = vpt[0];
