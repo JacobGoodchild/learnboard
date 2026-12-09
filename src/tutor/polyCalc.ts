@@ -118,9 +118,18 @@ export interface Solution {
   how: 'linear' | 'factorise' | 'formula' | 'none' | 'repeated' | 'simultaneous' | 'parallel';
 }
 
+/** Strip the words around an equation: "solve the equation 2x + 3 = 7 for x." */
+export function cleanSolve(text: string): string {
+  return text
+    .replace(/^\s*(please\s+)?(solve|find x( in| if| when)?)\s*/i, '')
+    .replace(/^(the\s+)?(simultaneous\s+)?(equations?|quadratic|pair)?\s*:?\s*/i, '')
+    .replace(/^for\s+[xy](\s+and\s+y)?\s*[:,]?\s*/i, '')
+    .replace(/\s*(for\s+[xy](\s+and\s+y)?)?[.?!]*\s*$/i, '');
+}
+
 /** Solve a linear or quadratic equation in x, showing the steps. Null if it isn't one. */
 export function solveEquation(text: string): Solution | null {
-  const sides = text.replace(/^\s*solve\s*/i, '').replace(/\s*(for x)?[.?!]*\s*$/i, '').split('=');
+  const sides = cleanSolve(text).split('=');
   if (sides.length > 2 || !sides[0].trim()) return null;
   const L = parsePoly(sides[0]);
   const R = sides.length === 2 ? parsePoly(sides[1]) : [];

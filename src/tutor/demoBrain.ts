@@ -344,7 +344,7 @@ export function createDemoBrain(): TutorBrain {
         return;
       }
       const calc = /^(?:please |can you |could you |now )?(differentiate|integrate|find the derivative of|derivative of|find the integral of|integral of|(?:find |what is |what's )?dy\/dx (?:of |for |when |if |given )?|(?:find |work out )?the gradient function (?:of |for )?)\s*(.+)$/.exec(t);
-      const solve = /^(?:please |can you |could you |now |help me )?solve\s+(.+)$/.exec(t);
+      const solve = /^(?:please |can you |could you |now |help me )?((?:solve|find x)\b.+)$/.exec(t);
       const sol = solve && (solveSimultaneous(solve[1]) ?? solveEquation(solve[1]));
       if (sol) {
         yield* solving(sol, covered);

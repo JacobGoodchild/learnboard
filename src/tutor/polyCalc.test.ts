@@ -52,6 +52,12 @@ describe('solving equations', () => {
     expect(solveEquation('2x^2 - 6 = 0')!.lines).toContain('x = \\pm \\sqrt{3}');
     expect(solveEquation('x^2 + 1 = 0')!.how).toBe('none');
   });
+  it('ignores the words around the equation', () => {
+    expect(solveEquation('solve for x: 2x + 3 = 7')!.answer).toBe('x = 2');
+    expect(solveEquation('Solve the equation 2x + 3 = 7 for x.')!.answer).toBe('x = 2');
+    expect(solveEquation('find x when 5x = 20')!.answer).toBe('x = 4');
+    expect(solveEquation('solve the quadratic x^2 - 1 = 0')!.answer).toBe('x = -1 or x = 1');
+  });
   it('refuses what it cannot do', () => {
     expect(solveEquation('x^3 = 8')).toBeNull();
     expect(solveEquation('5 = 5')).toBeNull();

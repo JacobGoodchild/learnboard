@@ -17,6 +17,9 @@ describe('simultaneous equations', () => {
     expect(solveSimultaneous('x + y = 1 and x - y = 2')!.answer).toBe('x = 3/2, y = -1/2');
     expect(solveSimultaneous('x = 4 and x + y = 10')!.answer).toBe('x = 4, y = 6');
   });
+  it('ignores the words around them', () => {
+    expect(solveSimultaneous('Solve the simultaneous equations 2x + y = 7 and x - y = 2.')!.answer).toBe('x = 3, y = 1');
+  });
   it('spots parallel lines and refuses non-examples', () => {
     expect(solveSimultaneous('x + y = 1 and 2x + 2y = 5')!.how).toBe('parallel');
     expect(solveSimultaneous('solve x^2 = 4')).toBeNull();

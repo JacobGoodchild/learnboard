@@ -127,6 +127,8 @@ describe('demo tutor solving', () => {
     expect(tex(r)).toContain('(x - 2)(x - 3) = 0');
     expect(said(r)).toMatch(/\$x = 2 .*or.* x = 3\$/);
     expect(said(await turn(brain, 'solve 3x + 5 = 20'))).toMatch(/x = 5/);
+    expect(said(await turn(brain, 'Can you solve the equation 4x - 1 = 11 for x?'))).toMatch(/x = 3/);
+    expect(said(await turn(brain, 'find x when 2x = 9'))).toContain('\\frac{9}{2}');
     expect(said(await turn(brain, 'solve 2x + y = 7 and x - y = 2'))).toContain('$x = 3, \\; y = 1$');
     // while a practice question is on the go, "solve …" is a request, not an answer
     await turn(brain, 'give me a fractions question');

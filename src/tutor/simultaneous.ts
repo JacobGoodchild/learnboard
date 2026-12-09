@@ -3,7 +3,7 @@
  * taught: label the equations, scale them so one letter matches, subtract, then substitute back.
  */
 
-import type { Solution } from './polyCalc';
+import { cleanSolve, type Solution } from './polyCalc';
 
 type Lin = { x: number; y: number; c: number }; // x·X + y·Y = c
 
@@ -61,7 +61,7 @@ function numSaid(n: number, d: number): string {
 
 /** "solve 2x + y = 7 and x - y = 2" (also "," or ";" between them). Null if it isn't that. */
 export function solveSimultaneous(text: string): Solution | null {
-  const body = text.toLowerCase().replace(/^\s*(please\s+)?solve\s*/, '').replace(/[.?!]+\s*$/, '');
+  const body = cleanSolve(text.toLowerCase());
   const parts = body.split(/\s*(?:,|;|\band\b|&)\s*/).filter(Boolean);
   if (parts.length !== 2) return null;
   const e1 = parseLinear(parts[0]);
