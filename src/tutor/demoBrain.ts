@@ -2,7 +2,7 @@ import { TOPICS, makeQuestion, topicFromText, topicLabel, type Question, type To
 import { findFormulas } from '../math/formulas';
 import { solveSimultaneous } from './simultaneous';
 import { expand, factorise } from './algebra';
-import { antiderivative, derivative, parsePoly, plainFromTex, polyTex, solveEquation, steps, type Solution } from './polyCalc';
+import { derivative, integralTex, parsePoly, parsePowers, plainFromTex, polyTex, solveEquation, steps, type Solution } from './polyCalc';
 import type { TutorBrain, TutorInput, TutorStep } from './types';
 
 /**
@@ -41,10 +41,15 @@ function* solving(sol: Solution, covered: string[], next?: string[], onBoard = f
 
 /** "differentiate 3x^2 + 1" / "integrate x^3": work it out, term by term, on the board. */
 function* calculus(op: 'd' | 'i', what: string, covered: string[]): Generator<TutorStep, boolean> {
-  const f = parsePoly(what);
+  const f = parsePowers(what);
   if (!f || !f.length) return false;
   const tex = polyTex(f);
   covered.push(`${op === 'd' ? 'differentiated' : 'integrated'} $${tex}$`);
+  const tips = [
+    ...(f.some((t) => t.p < 0) ? ['one over x is x to the minus one'] : []),
+    ...(f.some((t) => !Number.isInteger(t.p)) ? ['root x is x to the half'] : []),
+  ];
+  if (tips.length) yield { say: `First write every term as a power of x: ${tips.join(', and ')}.` };
   if (op === 'd') {
     const out = polyTex(derivative(f));
     yield { say: 'For each term, multiply by the power, then take one off the power. A number on its own disappears.' };
@@ -53,8 +58,9 @@ function* calculus(op: 'd' | 'i', what: string, covered: string[]): Generator<Tu
     yield { action: { type: 'write_latex', latex: `\\frac{dy}{dx} = ${out}`, color: '#2f9a5a' } };
     yield { say: `So dy by dx is $${out}$.` };
   } else {
-    const out = polyTex(antiderivative(f));
+    const out = integralTex(f);
     yield { say: 'For each term, add one to the power, then divide by the new power. Remember the plus c.' };
+    if (f.some((t) => t.p === -1)) yield { say: "The one over x term is special: adding one to the power would give x to the zero, so instead it integrates to ln of x." };
     yield { action: { type: 'write_latex', latex: `\\int ${f.length > 1 ? `(${tex})` : tex}\\,dx` } };
     if (f.length > 1) for (const line of steps(f, 'i')) yield { action: { type: 'write_latex', latex: line, color: '#6b7a90' } };
     yield { action: { type: 'write_latex', latex: `= ${out} + c`, color: '#2f9a5a' } };

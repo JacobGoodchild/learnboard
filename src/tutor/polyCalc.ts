@@ -1,8 +1,9 @@
 import { texToPlain } from '../math/plain';
 
 /**
- * Tiny polynomial calculus for the scripted demo tutor: "differentiate 3x^2 - 4x + 1"
- * or "integrate x^3 + 2". Whole-number powers only; coefficients can be fractions.
+ * Tiny calculus and algebra for the scripted demo tutor: "differentiate 3x^2 - 4x + 1",
+ * "integrate 3/x^2 + √x". Coefficients can be fractions. `parsePoly` reads polynomials only
+ * (for the equation solvers); `parsePowers` also reads negative and fractional powers.
  */
 
 export interface Frac { n: number; d: number }
@@ -16,13 +17,41 @@ function frac(n: number, d = 1): Frac {
 }
 const mul = (a: Frac, b: Frac) => frac(a.n * b.n, a.d * b.d);
 
-const SUP: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
+const SUP: Record<string, string> = { '⁻': '-', '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
 
 /** Read a polynomial in x. Returns null if it isn't one we can handle. */
 export function parsePoly(text: string): Term[] | null {
+  return parseTerms(text, false);
+}
+
+/** Like parsePoly, but powers may be negative or fractions: 3/x^2, √x, x^(-1/2), 2x^1.5. */
+export function parsePowers(text: string): Term[] | null {
+  return parseTerms(text, true);
+}
+
+/** A power as a fraction (halves, thirds, quarters and sixths are enough here). */
+function powFrac(p: number): Frac {
+  for (const d of [1, 2, 3, 4, 6]) if (Math.abs(p * d - Math.round(p * d)) < 1e-9) return frac(Math.round(p * d), d);
+  return frac(Math.round(p * 12), 12);
+}
+const tidyPow = (p: number) => Math.round(p * 1e9) / 1e9;
+
+function readPow(t: string): number | null {
+  const u = t.replace(/[()]/g, '');
+  if (u.includes('/')) {
+    const [a, b] = u.split('/').map(Number);
+    return b && Number.isFinite(a) ? a / b : null;
+  }
+  const v = Number(u);
+  return Number.isFinite(v) ? v : null;
+}
+
+function parseTerms(text: string, general: boolean): Term[] | null {
+  // x^{1/3} keeps its grouping as x^(1/3) before the braces go
+  if (general) text = text.replace(/\^\{([^{}]*)\}/g, '^($1)');
   let s = text
     .replace(/\$/g, '')
-    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (m) => '^' + [...m].map((c) => SUP[c]).join(''))
+    .replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (m) => '^' + [...m].map((c) => SUP[c]).join(''))
     .replace(/\*\*/g, '^')
     .replace(/[−–]/g, '-')
     .replace(/\\left|\\right|\{|\}/g, '')
@@ -30,12 +59,22 @@ export function parsePoly(text: string): Term[] | null {
     .replace(/^\s*(?:y|f\(x\))\s*=\s*/i, '')
     .replace(/\s+/g, '')
     .replace(/[.?!]+$/, '');
+  if (general) {
+    // roots and division by powers of x become powers: √x → x^(1/2), 3/x^2 → 3x^(-2)
+    s = s.replace(/\\sqrt|sqrt/g, '√').replace(/√\(?x\)?/g, 'x^(1/2)')
+      .replace(/(\d+(?:\.\d+)?)?\/x(?:\^\(?(-?\d+(?:\/\d+)?)\)?)?/g, (_, k: string | undefined, pw: string | undefined) => {
+        const v = readPow(pw ?? '1');
+        return v === null ? '#' : `${k ?? '1'}x^(${-v})`;
+      });
+  }
   if (!s || /[^0-9x^+\-./()*]/i.test(s)) return null;
   s = s.replace(/\*/g, '');
-  if (/^\(.*\)$/.test(s)) s = s.slice(1, -1);
-  if (/[()]/.test(s)) return null;
+  if (/^\((?:[^()]|\([^()]*\))*\)$/.test(s) && !/^\([^()]*\)\^/.test(s)) s = s.slice(1, -1);
+  if (general ? /\((?!-?[\d.]+(?:\/\d+)?\))/.test(s.replace(/\^\(-?[\d.]+(?:\/\d+)?\)/g, '^0')) : /[()]/.test(s)) return null;
   const terms: Term[] = [];
-  const re = /([+-]?)(\d+(?:\.\d+)?(?:\/\d+)?)?(x(?:\^(\d+))?)?/gy;
+  const re = general
+    ? /([+-]?)(\d+(?:\.\d+)?(?:\/\d+)?)?(x(?:\^(\(-?\d+(?:\.\d+)?(?:\/\d+)?\)|-?\d+(?:\.\d+)?))?)?/gy
+    : /([+-]?)(\d+(?:\.\d+)?(?:\/\d+)?)?(x(?:\^(\d+))?)?/gy;
   let pos = 0;
   while (pos < s.length) {
     re.lastIndex = pos;
@@ -48,8 +87,8 @@ export function parsePoly(text: string): Term[] | null {
     else if (m[2].includes('.')) { const k = 10 ** m[2].split('.')[1].length; c = frac(Math.round(+m[2] * k), k); }
     else c = frac(+m[2]);
     if (m[1] === '-') c = frac(-c.n, c.d);
-    const p = m[3] ? (m[4] ? +m[4] : 1) : 0;
-    if (p > 20) return null;
+    const p = m[3] ? (m[4] ? readPow(m[4]) : 1) : 0;
+    if (p === null || Math.abs(p) > 20) return null;
     terms.push({ c, p });
     // after the first term every term needs a sign
     if (pos < s.length && !/[+-]/.test(s[pos])) return null;
@@ -66,8 +105,35 @@ function combine(terms: Term[]): Term[] {
   return [...by].filter(([, c]) => c.n !== 0).map(([p, c]) => ({ c, p })).sort((a, b) => b.p - a.p);
 }
 
-export const derivative = (t: Term[]) => combine(t.filter((x) => x.p > 0).map((x) => ({ c: mul(x.c, frac(x.p)), p: x.p - 1 })));
-export const antiderivative = (t: Term[]) => combine(t.map((x) => ({ c: mul(x.c, frac(1, x.p + 1)), p: x.p + 1 })));
+export const derivative = (t: Term[]) => combine(t.filter((x) => x.p !== 0).map((x) => ({ c: mul(x.c, powFrac(x.p)), p: tidyPow(x.p - 1) })));
+/** Integrates every term except x^(-1) (that one is ln|x|: see integralTex). */
+export const antiderivative = (t: Term[]) =>
+  combine(t.filter((x) => x.p !== -1).map((x) => {
+    const q = powFrac(x.p + 1);
+    return { c: mul(x.c, frac(q.d, q.n)), p: tidyPow(x.p + 1) };
+  }));
+
+function coefTex(c: Frac): string {
+  const n = Math.abs(c.n);
+  const body = c.d !== 1 ? `\\frac{${n}}{${c.d}}` : n === 1 ? '' : String(n);
+  return (c.n < 0 ? '-' : '') + body;
+}
+
+/** The integral of some terms as LaTeX, without "+ c": x^(-1) terms become ln|x|. */
+export function integralTex(t: Term[]): string {
+  const ln = t.find((x) => x.p === -1);
+  const rest = polyTex(antiderivative(t));
+  if (!ln) return rest;
+  const lnTex = `${coefTex(ln.c)}\\ln|x|`;
+  if (rest === '0') return lnTex;
+  return lnTex.startsWith('-') ? `${rest} - ${lnTex.slice(1)}` : `${rest} + ${lnTex}`;
+}
+
+function powTex(p: number): string {
+  if (Number.isInteger(p)) return String(p);
+  const f = powFrac(p);
+  return `${f.n < 0 ? '-' : ''}\\frac{${Math.abs(f.n)}}{${f.d}}`;
+}
 
 /** LaTeX for a polynomial, with fractions as \frac. */
 export function polyTex(terms: Term[]): string {
@@ -77,7 +143,7 @@ export function polyTex(terms: Term[]): string {
       const neg = c.n < 0;
       const n = Math.abs(c.n);
       const sign = neg ? (i ? ' - ' : '-') : i ? ' + ' : '';
-      const pow = p === 0 ? '' : p === 1 ? 'x' : `x^{${p}}`;
+      const pow = p === 0 ? '' : p === 1 ? 'x' : `x^{${powTex(p)}}`;
       const coef = c.d !== 1 ? `\\frac{${n}}{${c.d}}` : n === 1 && p ? '' : String(n);
       return sign + coef + pow;
     })
@@ -87,8 +153,8 @@ export function polyTex(terms: Term[]): string {
 /** One line of working per term, e.g. "3x^{2} \to 6x". */
 export function steps(terms: Term[], op: 'd' | 'i'): string[] {
   return terms.map((t) => {
-    const out = op === 'd' ? derivative([t]) : antiderivative([t]);
-    return `${polyTex([t])} \\;\\to\\; ${polyTex(out)}`;
+    const out = op === 'd' ? polyTex(derivative([t])) : integralTex([t]);
+    return `${polyTex([t])} \\;\\to\\; ${out}`;
   });
 }
 

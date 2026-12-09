@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { antiderivative, derivative, equationFacts, parsePoly, polyTex, solveEquation } from './polyCalc';
+import { antiderivative, derivative, equationFacts, integralTex, parsePoly, parsePowers, polyTex, solveEquation } from './polyCalc';
 
 const d = (s: string) => polyTex(derivative(parsePoly(s)!));
 const i = (s: string) => polyTex(antiderivative(parsePoly(s)!));
@@ -73,5 +73,31 @@ describe('equation facts for AI tutors', () => {
     expect(equationFacts('x = 5')).toBeUndefined();
     expect(equationFacts('\\sin^2\\theta + \\cos^2\\theta = 1')).toBeUndefined();
     expect(equationFacts('(x - 2)(x - 3) = 0')).toBeUndefined();
+  });
+});
+
+describe('negative and fractional powers', () => {
+  const D = (t: string) => polyTex(derivative(parsePowers(t)!));
+  const I = (t: string) => integralTex(parsePowers(t)!);
+  it('reads them in the usual spellings', () => {
+    expect(polyTex(parsePowers('3/x')!)).toBe('3x^{-1}');
+    expect(polyTex(parsePowers('4/x^2 + √x')!)).toBe('x^{\\frac{1}{2}} + 4x^{-2}');
+    expect(polyTex(parsePowers('x^(-1/2)')!)).toBe('x^{-\\frac{1}{2}}');
+    expect(polyTex(parsePowers('2x^-3')!)).toBe('2x^{-3}');
+    expect(polyTex(parsePowers('x⁻²')!)).toBe('x^{-2}');
+    expect(polyTex(parsePowers('6x^{1/3}')!)).toBe('6x^{\\frac{1}{3}}');
+    expect(parsePowers('sin(x)')).toBeNull();
+    expect(parsePoly('3/x')).toBeNull(); // the strict reader still refuses them
+  });
+  it('differentiates', () => {
+    expect(D('3/x')).toBe('-3x^{-2}');
+    expect(D('√x')).toBe('\\frac{1}{2}x^{-\\frac{1}{2}}');
+    expect(D('x^3 + 2/x^2')).toBe('3x^{2} - 4x^{-3}');
+  });
+  it('integrates, with ln|x| for 1/x', () => {
+    expect(I('1/x^2')).toBe('-x^{-1}');
+    expect(I('√x')).toBe('\\frac{2}{3}x^{\\frac{3}{2}}');
+    expect(I('2/x')).toBe('2\\ln|x|');
+    expect(I('3x^2 - 1/x')).toBe('x^{3} - \\ln|x|');
   });
 });

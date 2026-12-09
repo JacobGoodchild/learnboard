@@ -97,6 +97,8 @@ describe('demo tutor calculus', () => {
     expect(tex(i).at(-1)).toBe('= \\frac{1}{4}x^{4} + 2x + c');
     expect(tex(await turn(brain, 'find dy/dx for y = x^3 - 2x')).at(-1)).toBe('\\frac{dy}{dx} = 3x^{2} - 2');
     expect(tex(await turn(brain, 'what is dy/dx when y = 5x^2')).at(-1)).toBe('\\frac{dy}{dx} = 10x');
+    expect(tex(await turn(brain, 'differentiate 3/x + √x')).at(-1)).toBe('\\frac{dy}{dx} = \\frac{1}{2}x^{-\\frac{1}{2}} - 3x^{-2}');
+    expect(tex(await turn(brain, 'integrate 2/x')).at(-1)).toBe('= 2\\ln|x| + c');
     // something it can't do still gets a sensible reply
     expect(said(await turn(brain, 'integrate sin(x)'))).toMatch(/area|strip|integral/i);
   });
