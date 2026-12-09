@@ -10,6 +10,8 @@ export interface Settings {
   defaultBackground: 'plain' | 'squares' | 'dots' | 'graph';
   fingerDraws: boolean;
   snapShapes: boolean;
+  /** Turn the student's handwriting into typed maths after a pause. */
+  autoMath: boolean;
   captions: boolean;
   // Voice
   ttsEnabled: boolean;
@@ -38,6 +40,7 @@ const DEFAULTS: Settings = {
   defaultBackground: 'squares',
   fingerDraws: true,
   snapShapes: true,
+  autoMath: false,
   captions: true,
   ttsEnabled: true,
   ttsEngine: 'browser',

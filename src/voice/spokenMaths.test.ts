@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { mathsInSpeech, speechToLatex, writeCommand } from './spokenMaths';
+
+describe('spoken maths to LaTeX', () => {
+  const cases: [string, string][] = [
+    ['x squared minus thirteen x plus forty equals zero', 'x^{2} - 13x + 40 = 0'],
+    ['x² - 13x + 40 = 0', 'x^{2} - 13x + 40 = 0'],
+    ['three x plus five equals twenty', '3x + 5 = 20'],
+    ['x to the power of four', 'x^{4}'],
+    ['x to the fourth', 'x^{4}'],
+    ['x to the minus two', 'x^{-2}'],
+    ['two x cubed', '2x^{3}'],
+    ['one over x', '\\frac{1}{x}'],
+    ['three x over four', '\\frac{3x}{4}'],
+    ['a half', '\\frac{1}{2}'],
+    ['two thirds', '\\frac{2}{3}'],
+    ['two point five', '2.5'],
+    ['one hundred and five', '105'],
+    ['twenty one', '21'],
+    ['square root of x', '\\sqrt{x}'],
+    ['the square root of open bracket x plus one close bracket', '\\sqrt{x + 1}'],
+    ['open bracket x plus three close bracket open bracket x minus two close bracket', '(x + 3)(x - 2)'],
+    ['two open bracket x plus one close bracket equals six', '2(x + 1) = 6'],
+    ['x plus one all over two', '\\frac{x + 1}{2}'],
+    ['x equals minus b plus or minus root b squared minus four a c all over two a', 'x = \\frac{-b \\pm \\sqrt{b^{2} - 4ac}}{2a}'],
+    ['sine of x', '\\sin x'],
+    ['sine squared x plus cos squared x equals one', '\\sin^{2} x + \\cos^{2} x = 1'],
+    ['d y by d x equals six x', '\\frac{dy}{dx} = 6x'],
+    ['the integral of x squared d x', '\\int x^{2} \\, dx'],
+    ['integral from zero to two of three x d x', '\\int_{0}^{2} 3x \\, dx'],
+    ['e to the x', 'e^{x}'],
+    ['x is greater than or equal to five', 'x \\geq 5'],
+    ['two pi r', '2\\pi r'],
+    ['f of x equals x squared', 'f(x) = x^{2}'],
+    ['three times four', '3 \\times 4'],
+    ['negative three', '-3'],
+    ['x is five', 'x = 5'],
+  ];
+  for (const [said, tex] of cases) it(said, () => expect(speechToLatex(said)).toBe(tex));
+});
+
+describe('finding the maths in a sentence', () => {
+  it('wraps the maths and keeps the words', () => {
+    expect(mathsInSpeech('solve x squared minus four equals zero')).toBe('solve $x^{2} - 4 = 0$');
+    expect(mathsInSpeech('x equals eight or x equals five')).toBe('$x = 8$ or $x = 5$');
+    expect(mathsInSpeech('differentiate three x squared plus two x')).toBe('differentiate $3x^{2} + 2x$');
+  });
+
+  it('leaves ordinary sentences alone', () => {
+    for (const s of ['can you go over that again', 'how do I do this', 'go to the next question', 'I think the answer is 5', 'add 3 to both sides', 'what is a quadratic']) {
+      expect(mathsInSpeech(s)).toBe(s);
+    }
+  });
+
+  it('understands write commands', () => {
+    expect(writeCommand('write x squared plus one')).toBe('x^{2} + 1');
+    expect(writeCommand('put x equals three on the board')).toBe('x = 3');
+    expect(writeCommand('what is x squared')).toBeNull();
+  });
+});

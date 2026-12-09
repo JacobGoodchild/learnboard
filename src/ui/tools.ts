@@ -77,6 +77,8 @@ export interface RailActions {
   insertFile: () => void;
   openAnimations: () => void;
   convertInk: () => void;
+  /** Instant maths: is it on, and switch it. */
+  autoMath: { on: () => boolean; toggle: () => void };
   askAbout: () => void;
 }
 
@@ -225,6 +227,15 @@ export function buildOptionsBar(board: Board, actions: RailActions) {
         ...swatches(PEN_COLORS, s.color, (c) => board.setStyle({ color: c })),
         sep(),
         ...sizes([2, 4, 7, 12], s.penSize, (n) => board.setStyle({ penSize: n }), 1.4),
+        sep(),
+        h('button', {
+          class: 'btn ghost' + (actions.autoMath.on() ? ' active' : ''),
+          style: 'height:32px;padding:0 9px',
+          'aria-pressed': String(actions.autoMath.on()),
+          'data-tip': actions.autoMath.on() ? 'Instant maths is on: pause after writing and it becomes typed maths' : 'Turn handwriting into typed maths automatically when you pause',
+          'data-tip-pos': 'bottom',
+          onclick: () => actions.autoMath.toggle(),
+        }, icon(WandSparkles, 17), 'Instant maths'),
       );
     } else if (t === 'highlighter') {
       bar.append(

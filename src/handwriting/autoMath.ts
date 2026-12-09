@@ -1,0 +1,145 @@
+import { Point, type FabricObject } from 'fabric';
+import type { Board } from '../board/board';
+import { InkStroke, MathObject } from '../board/objects';
+import { settings } from '../core/settings';
+import { toast } from '../ui/overlays';
+import { ensureReader, rasterizeStrokes } from './convert';
+
+/**
+ * "Instant maths": when the student stops writing for a moment, the handwriting they just did is
+ * read and swapped for typed maths in the same place, the same size and colour. One tap undoes it.
+ *
+ * It leaves alone anything that doesn't look like a line of writing: drawings, big circles round
+ * work, notes scribbled over a graph or a picture.
+ */
+
+const PAUSE_MS = 1300;
+const MAX_LINE_HEIGHT = 260;
+
+type Box = { left: number; top: number; width: number; height: number };
+const box = (o: FabricObject): Box => o.getBoundingRect();
+const union = (boxes: Box[]): Box => {
+  const l = Math.min(...boxes.map((b) => b.left));
+  const t = Math.min(...boxes.map((b) => b.top));
+  const r = Math.max(...boxes.map((b) => b.left + b.width));
+  const btm = Math.max(...boxes.map((b) => b.top + b.height));
+  return { left: l, top: t, width: r - l, height: btm - t };
+};
+const overlap = (a: Box, b: Box) =>
+  Math.max(0, Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left)) *
+  Math.max(0, Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top));
+
+/** Should this group of strokes be read as a line of maths? Pure geometry, so it can be tested. */
+export function looksLikeWriting(strokes: Box[], others: Box[]): boolean {
+  if (!strokes.length) return false;
+  const all = union(strokes);
+  if (all.height > MAX_LINE_HEIGHT) return false; // more than one line, or a drawing
+  // one big loop or line on its own: a circle round some work, an arrow, an underline
+  if (strokes.length === 1 && (all.width > 160 || all.height > 120)) return false;
+  // written over a graph, picture or maths: an annotation, not new working
+  const area = Math.max(1, all.width * all.height);
+  if (others.some((o) => overlap(all, o) / area > 0.3)) return false;
+  return true;
+}
+
+export function setupAutoMath(board: Board) {
+  let pending: InkStroke[] = [];
+  let timer = 0;
+  let busy = false;
+  let last: MathObject | null = null;
+
+  const schedule = () => {
+    clearTimeout(timer);
+    if (pending.length && settings.get('autoMath')) timer = window.setTimeout(run, PAUSE_MS);
+  };
+
+  board.on('stroke', (s) => {
+    if (!settings.get('autoMath')) return;
+    pending.push(s);
+    schedule();
+  });
+  // pen down again: they're still writing
+  board.host.addEventListener('pointerdown', () => clearTimeout(timer), true);
+  board.host.addEventListener('pointerup', schedule, true);
+
+  async function run() {
+    if (busy) return schedule();
+    const objs = board.canvas.getObjects();
+    const strokes = pending.filter((s) => objs.includes(s));
+    pending = [];
+    if (!strokes.length) return;
+    const others = objs.filter((o) => !(o instanceof InkStroke) && o.kind !== 'sticky' && o.kind !== 'text').map(box);
+    if (!looksLikeWriting(strokes.map(box), others)) return;
+    busy = true;
+    try {
+      const reader = await ensureReader(false);
+      if (!reader) return;
+      const latex = (await reader.recognize(rasterizeStrokes(strokes))).trim();
+      // the student may have rubbed it out or carried on while it was being read
+      if (!latex || !strokes.every((s) => board.canvas.getObjects().includes(s))) return;
+      await replace(strokes, latex);
+    } catch (e) {
+      console.warn('Instant maths could not read that', e);
+    } finally {
+      busy = false;
+      if (pending.length) schedule();
+    }
+  }
+
+  async function replace(strokes: InkStroke[], latex: string) {
+    const area = union(strokes.map(box));
+    const color = (strokes[0].fill as string) || '#1f2430';
+    // carrying on the same line as the last bit we converted: join them up
+    let left = area.left;
+    let top = area.top;
+    let height = area.height;
+    const prev = last && board.canvas.getObjects().includes(last) ? last : null;
+    if (prev) {
+      const p = box(prev);
+      const sameLine = area.top < p.top + p.height * 0.8 && area.top + area.height > p.top + p.height * 0.2;
+      if (sameLine && area.left > p.left + p.width - 30 && area.left < p.left + p.width + 140) {
+        latex = `${prev.latex} ${latex}`;
+        left = p.left;
+        top = Math.min(p.top, area.top);
+        height = Math.max(p.height, area.height);
+        board.canvas.remove(prev);
+      }
+    }
+    const obj = await MathObject.create(latex, { color, size: 32 });
+    // about as tall as the writing was (fractions are tall, so allow a bit more)
+    const k = Math.min(3, Math.max(0.6, (Math.min(height, 140) * 0.9) / Math.max(1, obj.getScaledHeight())));
+    obj.scaleX = (obj.scaleX ?? 1) * k;
+    obj.scaleY = (obj.scaleY ?? 1) * k;
+    (obj as any).author = 'user';
+    obj.setPositionByOrigin(new Point(left, top + Math.max(0, (height - obj.getScaledHeight()) / 2)), 'left', 'top');
+    obj.setCoords();
+    for (const s of strokes) board.canvas.remove(s);
+    board.canvas.add(obj);
+    board.canvas.requestRenderAll();
+    board.commit();
+    last = obj;
+    toast('Turned your writing into maths', {
+      ms: 5000,
+      action: { label: 'Undo', run: () => void board.undo() },
+    });
+  }
+
+  /** Turning it on: get the handwriting reader (asks before downloading it, once). */
+  return {
+    async enable(): Promise<boolean> {
+      const reader = await ensureReader(true);
+      if (!reader) {
+        settings.set('autoMath', false);
+        return false;
+      }
+      settings.set('autoMath', true);
+      toast('Instant maths is on: write with the pen and pause, and it turns into typed maths.', { ms: 6000 });
+      return true;
+    },
+    disable() {
+      clearTimeout(timer);
+      pending = [];
+      settings.set('autoMath', false);
+    },
+  };
+}

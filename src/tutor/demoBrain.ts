@@ -133,6 +133,7 @@ class Practice {
   lastSolution: Question | null = null;
   readonly stats = { asked: 0, right: 0, firstTry: 0, topics: new Set<string>() };
   private lastTopic: TopicId | null = null;
+  private hints = new Map<Question, number>();
   private tries = 0;
 
   async *ask(text: string): AsyncGenerator<TutorStep> {
@@ -157,8 +158,32 @@ class Practice {
       yield { suggest: ['Give me a practice question'] };
       return;
     }
-    yield { say: this.current.hint };
-    yield { action: { type: 'sticky_note', text: 'Hint: ' + this.current.hint, color: '#bfdbfe', at: { below: 'q' } } };
+    const q = this.current;
+    this.hints.set(q, (this.hints.get(q) ?? 0) + 1);
+    const n = this.hints.get(q)!;
+    if (n === 1 || q.solution.length < 2) {
+      yield { say: q.hint };
+      yield { action: { type: 'sticky_note', text: 'Hint: ' + q.hint, color: '#bfdbfe', at: { below: 'q' } } };
+      if (n > 1) yield { suggest: ['Show me the answer', 'Give me a different question'] };
+      return;
+    }
+    // asked again: show the working a step at a time (skipping a line that just repeats the question)
+    const same = (a: string) => a.replace(/\\text\{Solve \}|\s/g, '');
+    const steps = q.solution.filter((l, i) => i > 0 || same(l) !== same(q.latex));
+    if (steps.length < 2) {
+      yield { say: q.hint };
+      yield { suggest: ['Show me the answer', 'Give me a different question'] };
+      return;
+    }
+    if (n - 1 > steps.length - 1) {
+      yield { say: "Any more and I'd be giving you the answer! Look at the step on the board and have a go. If you'd like to see it all, say show me the answer." };
+      yield { suggest: ['Show me the answer', 'Give me a different question'] };
+      return;
+    }
+    const step = n - 1;
+    yield { say: step === 1 ? "Let's do the first step together. Here it is. Can you take it from there?" : 'Here is the next step. Have a go at the rest.' };
+    yield { action: { type: 'write_latex', latex: steps[step - 1], color: '#2563eb' } };
+    yield { suggest: ['Show me the answer', 'Another hint'] };
   }
 
   async *showWorking(): AsyncGenerator<TutorStep> {
@@ -347,7 +372,7 @@ export function createDemoBrain(): TutorBrain {
       const t = input.text.toLowerCase();
       const latex = /\$([^$]+)\$/.exec(input.text)?.[1];
       const eq = extractEquation(input.text);
-      const wantsQuestion = /question|practi[cs]e|try one|let me try|another|quiz|test me|different topic/.test(t) || (!!practice.current && /^(next|skip)\b/.test(t));
+      const wantsQuestion = /question|practi[cs]e|try one|let me try|another(?! hint)|quiz|test me|different topic/.test(t) || (!!practice.current && /^(next|skip)\b/.test(t));
       // a new request, not an answer, even while a practice question is on the go
       const isRequest = /^(please |can you |could you |now )?(differentiate|integrate|show|explain|what|how|why|teach|tell|help|plot|graph|draw|sketch|find|solve|expand|factori[sz]e|simplify|give|let'?s)\b/.test(t);
       if (/^can you help me with /.test(t)) {
@@ -444,7 +469,7 @@ export function createDemoBrain(): TutorBrain {
         yield { say: 'Pick a topic, or ask for one in your own words.' };
         yield { suggest: TOPICS.map((x) => `Practise ${topicLabel(x.id)}`) };
       } else if (wantsQuestion) yield* practice.ask(t);
-      else if (/hint|stuck|help me/.test(t) && practice.current) yield* practice.hint();
+      else if (/hint|stuck|help me|^(how|why)\b|don'?t (get|understand|know)|confused|what do i do|no idea|i'?m lost|clue/.test(t) && practice.current) yield* practice.hint();
       else if (/answer|solution|give up|working|show me how/.test(t) && (practice.current || practice.lastSolution)) yield* practice.showWorking();
       else if (/^(start|begin|go|yes|ok|okay|sure)\b|demo lesson|let'?s (go|start)/.test(t)) yield* lessonQuadratic();
       else if (/transform|stretch|translat|reflect/.test(t)) yield* anim('transformations', 'transformations of graphs', 'The dashed curve is the original graph. Change a, b, c and d: a and b stretch it, and c and d slide it left and up. A negative a or b reflects it.')();

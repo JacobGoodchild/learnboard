@@ -39,6 +39,21 @@ async function defaultLoader(): Promise<MathRecognizer> {
   }
 }
 
+/**
+ * The handwriting reader. With `ask`, offers the download if needed (once); without it, only
+ * returns the reader if it is already on this device.
+ */
+export async function ensureReader(ask: boolean): Promise<MathRecognizer | null> {
+  if (recognizer) return recognizer;
+  if (!ask || !loader) return readerIfAvailable();
+  try {
+    recognizer = await loader();
+  } catch (e) {
+    toast((e as Error).message || 'The handwriting reader could not be loaded');
+  }
+  return recognizer;
+}
+
 export function setRecognizer(r: MathRecognizer | null) {
   recognizer = r;
 }

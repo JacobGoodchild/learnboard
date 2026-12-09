@@ -58,6 +58,8 @@ interface BoardEvents {
   editGraph: GraphObject;
   embedDblClick: EmbedObject;
   laser: { x: number; y: number; by: 'user' | 'tutor' };
+  /** The user finished a pen stroke (not the highlighter). */
+  stroke: InkStroke;
 }
 
 const MAX_HISTORY = 120;
@@ -556,6 +558,7 @@ export class Board extends Emitter<BoardEvents> {
       const stroke = InkStroke.fromScenePoints(g.points!, g.style!, g.color!, { author: 'user' });
       this.canvas.add(stroke);
       this.commit();
+      if (!stroke.highlighter) this.emit('stroke', stroke);
     } else if (g.kind === 'erase' && g.erased) {
       this.commit();
     } else if (g.kind === 'shape') {

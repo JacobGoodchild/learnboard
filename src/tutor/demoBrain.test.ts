@@ -192,4 +192,15 @@ describe('demo tutor algebra', () => {
     expect(tex(await turn(brain, chips[1])).at(-1)).toBe('= (x + 3)(x - 2)');
     expect(said(await turn(brain, 'factorise x^2 + x + 1'))).toMatch(/doesn't factorise/);
   });
+  it('gives a hint, then a step, then stops short of the answer', async () => {
+    const brain = createDemoBrain();
+    await turn(brain, 'give me a quadratic question');
+    const h1 = await turn(brain, 'how');
+    expect(h1.some((s) => 'action' in s && s.action.type === 'sticky_note')).toBe(true);
+    const h2 = await turn(brain, "I don't get it");
+    expect(h2.some((s) => 'action' in s && s.action.type === 'write_latex' && /\)\(|\)\^2/.test(s.action.latex))).toBe(true);
+    const h3 = await turn(brain, 'another hint');
+    expect(said(h3)).toMatch(/giving you the answer/);
+    expect(h3.some((s) => 'action' in s && s.action.type === 'write_latex')).toBe(false);
+  });
 });

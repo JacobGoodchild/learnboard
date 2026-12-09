@@ -60,6 +60,8 @@ import { openLessons, openSummary } from './lessonsDialog';
 import { brainFor } from '../tutor/brains';
 import { brainManager } from '../tutor/llm/manager';
 import { convertInkToMath, readStudentWriting } from '../handwriting/convert';
+import { setupAutoMath } from '../handwriting/autoMath';
+import { mathsInSpeech, writeCommand } from '../voice/spokenMaths';
 import { WhisperEngine } from '../voice/whisper';
 
 export class Room {
@@ -257,12 +259,21 @@ export class Room {
     );
 
     // Board overlays
+    const autoMath = setupAutoMath(this.board);
     const actions = {
       openMath: () => openMathEditor(this.board),
       openGraph: (initial?: string) => openGraphEditor(this.board, undefined, initial),
       insertFile: () => this.insertMenu(),
       openAnimations: () => this.anims.openGallery((def) => this.insertAnimation(def.id)),
       convertInk: () => convertInkToMath(this.board),
+      autoMath: {
+        on: () => settings.get('autoMath'),
+        toggle: async () => {
+          if (settings.get('autoMath')) autoMath.disable();
+          else await autoMath.enable();
+          this.board.setStyle({}); // redraw the options bar
+        },
+      },
       askAbout: () => void this.askAboutSelection(),
     };
     const opt = buildOptionsBar(this.board, actions);
@@ -815,14 +826,37 @@ export class Room {
       // In hands-free mode, ignore what the mic hears while the tutor is talking (it may be the tutor itself).
       if (settings.get('handsFree') && this.speaker.speaking) return;
       if (!text) return this.captions.hide('user');
-      this.captions.show('user', text, { interim: true });
+      this.captions.show('user', mathsInSpeech(text), { interim: true });
     });
     l.on('final', (text) => {
       if (settings.get('handsFree') && this.speaker.speaking) return;
-      this.captions.show('user', text);
-      this.tutor.ask(text);
+      // "write x squared plus one": straight onto the board as the student's own maths
+      const write = writeCommand(text);
+      if (write) {
+        this.captions.show('user', `$${write}$`);
+        void this.writeSpokenMaths(write);
+        return;
+      }
+      // spoken maths becomes real maths: "x squared minus four" → $x^{2} - 4$
+      const said = mathsInSpeech(text);
+      this.captions.show('user', said);
+      this.tutor.ask(said);
     });
     l.on('error', (msg) => toast(msg, { ms: 6000 }));
+  }
+
+  /** Maths the student said ("write …"), placed on the board in their pen colour. */
+  private async writeSpokenMaths(latex: string) {
+    try {
+      const c = this.board.viewCenter();
+      const obj = await MathObject.create(latex, { color: this.board.style.color, size: 32, left: c.x, top: c.y });
+      (obj as any).author = 'user';
+      this.board.findFreeSpot(obj);
+      this.board.add(obj, { select: false, commit: true });
+      toast('Written on the board', { ms: 4000, action: { label: 'Undo', run: () => void this.board.undo() } });
+    } catch {
+      toast("Sorry, I couldn't write that. Try saying it a little differently, or press M to type it.");
+    }
   }
 
   private syncFollow() {
