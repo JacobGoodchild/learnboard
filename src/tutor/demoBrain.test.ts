@@ -224,3 +224,13 @@ describe('why after a worked answer', () => {
     expect(said(await turn(b, 'explain'))).toMatch(/multiply to make zero/);
   });
 });
+
+describe('"Check my answer" chip', () => {
+  it('checks the board, never gives the answer away', async () => {
+    const b = createDemoBrain();
+    await turn(b, 'Give me a practice question');
+    const out = said(await turn(b, 'Check my answer'));
+    expect(out).toMatch(/can't see any working/);
+    expect(out).not.toMatch(/answer is|working is/i);
+  });
+});

@@ -73,6 +73,12 @@ export class ChatPanel {
     for (const s of list) this.suggestions.append(h('button', { class: 'chip', onclick: () => this.onSend(s) }, s));
   }
 
+  /** Put a chip first, unless it's there already (e.g. "Check my answer" after writing one). */
+  addSuggestion(s: string) {
+    if ([...this.suggestions.children].some((c) => c.textContent === s)) return;
+    this.suggestions.prepend(h('button', { class: 'chip', onclick: () => this.onSend(s) }, s));
+  }
+
   render(messages: ChatMessage[]) {
     clear(this.log);
     if (!messages.length) {

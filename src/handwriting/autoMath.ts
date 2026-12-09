@@ -54,7 +54,7 @@ export function looksLikeWriting(strokes: Box[], others: Box[]): boolean {
   return true;
 }
 
-export function setupAutoMath(board: Board) {
+export function setupAutoMath(board: Board, onConverted?: (latex: string) => void) {
   let pending: InkStroke[] = [];
   let timer = 0;
   let busy = false;
@@ -149,6 +149,7 @@ export function setupAutoMath(board: Board) {
     board.canvas.requestRenderAll();
     board.commit();
     last = obj;
+    onConverted?.(latex);
     // only the first time: after that it would keep covering the pen's colours while you write
     if (!told) {
       told = true;

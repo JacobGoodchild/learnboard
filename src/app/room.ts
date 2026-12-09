@@ -266,7 +266,10 @@ export class Room {
     );
 
     // Board overlays
-    const autoMath = (this.autoMath = setupAutoMath(this.board));
+    const autoMath = (this.autoMath = setupAutoMath(this.board, (latex) => {
+      // wrote something with an equals sign (an answer, or a step): offer to check it in one tap
+      if (latex.includes('=')) this.chat.addSuggestion('Check my answer');
+    }));
     const actions = {
       openMath: () => openMathEditor(this.board),
       openGraph: (initial?: string) => openGraphEditor(this.board, undefined, initial),

@@ -572,7 +572,7 @@ export function createDemoBrain(): TutorBrain {
         yield { suggest: TOPICS.map((x) => `Practise ${topicLabel(x.id)}`) };
       } else if (wantsQuestion) yield* practice.ask(t);
       else if (/hint|stuck|help me|^(how|why)\b|don'?t (get|understand|know)|confused|what do i do|no idea|i'?m lost|clue/.test(t) && practice.current) yield* practice.hint();
-      else if (/answer|solution|give up|working|show me how/.test(t) && (practice.current || practice.lastSolution)) yield* practice.showWorking();
+      else if (/answer|solution|give up|working|show me how/.test(t) && !/\bcheck/.test(t) && (practice.current || practice.lastSolution)) yield* practice.showWorking();
       else if (/^(start|begin|go|yes|ok|okay|sure)\b|demo lesson|let'?s (go|start)/.test(t)) yield* lessonQuadratic();
       else if (/transform|stretch|translat|reflect/.test(t)) yield* anim('transformations', 'transformations of graphs', 'The dashed curve is the original graph. Change a, b, c and d: a and b stretch it, and c and d slide it left and up. A negative a or b reflects it.')();
       else if (/normal dist|bell curve|standard deviation|normal curve/.test(t)) yield* anim('normal', 'the normal distribution', 'The shaded area is the probability that X lands between a and b. Change the mean and standard deviation and watch the curve move and spread out.')();
