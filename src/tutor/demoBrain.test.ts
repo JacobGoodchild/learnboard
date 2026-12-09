@@ -132,3 +132,14 @@ describe('demo tutor solving', () => {
     expect(said(await turn(brain, 'solve 2x = 7'))).toMatch(/x = 7\/2/);
   });
 });
+
+describe('demo tutor summary', () => {
+  it('lists what was covered', async () => {
+    const brain = createDemoBrain();
+    await turn(brain, 'solve 3x + 5 = 20');
+    await turn(brain, 'differentiate x^3');
+    await turn(brain, "what's the sine rule?");
+    const s = await brain.summarise!([{ role: 'user', text: 'x' }]);
+    expect(s).toContain('We solved $3x + 5 = 20$, differentiated $x^{3}$ and looked up the sine rule.');
+  });
+});

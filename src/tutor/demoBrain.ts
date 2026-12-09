@@ -12,7 +12,8 @@ import type { TutorBrain, TutorInput, TutorStep } from './types';
 const SUGGEST_START = ['Start the demo lesson', 'Give me a practice question', 'Show me the unit circle', 'Plot y = sin(2x)', 'What can you do?'];
 
 /** "solve 3x + 5 = 20": the working, line by line. */
-function* solving(sol: Solution): Generator<TutorStep> {
+function* solving(sol: Solution, covered: string[]): Generator<TutorStep> {
+  covered.push(`solved $${sol.lines[0]}$`);
   const intro = {
     linear: 'Get the x terms on one side and the numbers on the other, then divide.',
     factorise: 'Rearrange so one side is zero, then factorise. If two brackets multiply to zero, one of them must be zero.',
@@ -30,10 +31,11 @@ function* solving(sol: Solution): Generator<TutorStep> {
 }
 
 /** "differentiate 3x^2 + 1" / "integrate x^3": work it out, term by term, on the board. */
-function* calculus(op: 'd' | 'i', what: string): Generator<TutorStep, boolean> {
+function* calculus(op: 'd' | 'i', what: string, covered: string[]): Generator<TutorStep, boolean> {
   const f = parsePoly(what);
   if (!f || !f.length) return false;
   const tex = polyTex(f);
+  covered.push(`${op === 'd' ? 'differentiated' : 'integrated'} $${tex}$`);
   if (op === 'd') {
     const out = polyTex(derivative(f));
     yield { say: 'For each term, multiply by the power, then take one off the power. A number on its own disappears.' };
@@ -294,6 +296,7 @@ function guessTopic(tex: string): string {
 
 export function createDemoBrain(): TutorBrain {
   const practice = new Practice();
+  const covered: string[] = [];
   return {
     id: 'demo',
     name: 'Demo tutor (scripted)',
@@ -322,11 +325,11 @@ export function createDemoBrain(): TutorBrain {
       const solve = /^(?:please |can you |could you |now |help me )?solve\s+(.+)$/.exec(t);
       const sol = solve && solveEquation(solve[1]);
       if (sol) {
-        yield* solving(sol);
+        yield* solving(sol, covered);
         return;
       }
       if (calc) {
-        const ok = yield* calculus(/^(differentiate|find the derivative|derivative)|dy\/dx|gradient/.test(calc[1]) ? 'd' : 'i', input.text.slice(input.text.length - calc[2].length));
+        const ok = yield* calculus(/^(differentiate|find the derivative|derivative)|dy\/dx|gradient/.test(calc[1]) ? 'd' : 'i', input.text.slice(input.text.length - calc[2].length), covered);
         if (ok) return;
       }
       if (/\b(bye|goodbye|see you|that'?s all|finished for today)\b/.test(t)) {
@@ -336,6 +339,7 @@ export function createDemoBrain(): TutorBrain {
       if (/formula|rule\b|theorem|identity|\blaws?\b|^what('?s| is| are)\b|remind me/.test(t)) {
         const found = findFormulas(t);
         if (found.length) {
+          covered.push(`looked up ${found.length === 1 ? 'the ' + found[0].label.toLowerCase() : found[0].label.toLowerCase() + ' formulas'}`);
           yield { say: found.length === 1 ? `Here's ${found[0].label === 'Pythagoras' ? "Pythagoras' theorem" : 'the ' + found[0].label.toLowerCase()}. It's on the formula sheet too, in the maths editor.` : `Here they are. They're on the formula sheet too, in the maths editor.` };
           for (const f of found) yield { action: { type: 'write_latex', latex: f.latex } };
           yield { suggest: ['Give me a practice question', 'What can you do?'] };
@@ -394,6 +398,10 @@ export function createDemoBrain(): TutorBrain {
       const said = history.filter((h) => h.role === 'user').length;
       const st = practice.stats;
       const parts = [`You sent ${said} message${said === 1 ? '' : 's'}.`];
+      if (covered.length) {
+        const list = [...new Set(covered)];
+        parts.push(`We ${list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list.at(-1) : list[0]}.`);
+      }
       if (st.asked) {
         const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
         parts.push(

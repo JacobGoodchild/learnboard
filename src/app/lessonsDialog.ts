@@ -1,4 +1,5 @@
 import { ChartSpline, FilePlus2, FileText, Trash2, Atom, Download, Upload, PencilLine } from 'lucide';
+import { richText } from '../math/tex';
 import { lessonFromFile, lessonToFile } from '../lesson/transfer';
 import { downloadUrl, pickFile, safeName } from './files';
 import { settings } from '../core/settings';
@@ -200,7 +201,8 @@ export async function openSummary(room: Room) {
   try {
     const history = L.chat.filter((m) => m.role !== 'system').map((m) => ({ role: m.role as 'user' | 'tutor', text: m.text }));
     const text = room.tutor.brain.summarise ? await room.tutor.brain.summarise(history) : '';
-    summaryText.textContent = text || 'No summary available for this tutor.';
+    if (text) summaryText.innerHTML = richText(text);
+    else summaryText.textContent = 'No summary available for this tutor.';
     L.summary = text;
     room.save();
   } catch {

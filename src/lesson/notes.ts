@@ -108,7 +108,8 @@ export async function transcriptPages(L: Lesson): Promise<HTMLCanvasElement[]> {
   y += 12;
   if (L.summary) {
     text('Summary', 15, '#1f5f57', 700);
-    text(L.summary, 13.5, '#1f2937');
+    const { texToPlain } = await import('../math/plain');
+    text(L.summary.replace(/\$([^$]+)\$/g, (_, t: string) => texToPlain(t)), 13.5, '#1f2937');
     y += 14;
   }
   text('Conversation', 15, '#1f5f57', 700);
