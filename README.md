@@ -10,6 +10,8 @@ Live site: https://jacobgoodchild.github.io/learnboard/
 
 **Whiteboard**
 - Pen (pressure-sensitive with a stylus), highlighter, eraser (whole strokes or just the part you rub out)
+- Tablets: one finger pans when a stylus is in use (so your palm doesn't draw), two fingers pinch to zoom;
+  a stylus's eraser end or side button rubs out without changing tool
 - Lines, arrows, rectangles, ellipses, triangles, axes; text boxes and sticky notes
 - Hold-to-tidy: draw a rough line, circle, triangle or box and keep the pen still for a moment to
   turn it into a neat shape (can be switched off in Settings)
@@ -20,13 +22,14 @@ Live site: https://jacobgoodchild.github.io/learnboard/
 - Insert images and PDFs (choose which pages); export the board as PNG, or the lesson as PDF notes
   (board pages followed by the conversation with typeset maths)
 - See-through protractor and ruler (in the animations gallery) to measure on the board
-- Laser pointer; autosave to the browser
+- Laser pointer; autosave to the browser (if the browser blocks storage, as some private modes do,
+  it says so and offers to save the lesson as a file)
 - Installable: use your browser's "Install app" or "Add to Home Screen". After the first visit it
   opens without the internet (AI models need to be downloaded once while online)
 
 **Maths**
 - Type LaTeX with a live preview and quick-insert buttons; it lands on the board as a sharp,
-  movable object (double-click to edit)
+  movable object (double-click to edit, or copy its LaTeX); pasting LaTeX opens it in the editor
 - Handwriting to maths: write it with the pen, select it, press **To maths**. Uses the
   Pix2Text-MFR model (MIT), downloaded once (~120 MB, after asking) and run on your device
 - Graph plotter for one or more functions (`y = …`, `x = c`), with a colour key; point at a curve

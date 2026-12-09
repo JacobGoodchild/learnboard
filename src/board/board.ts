@@ -329,6 +329,8 @@ export class Board extends Emitter<BoardEvents> {
     window.addEventListener('pointermove', (e) => this.onMove(e), { passive: true });
     window.addEventListener('pointerup', (e) => this.onUp(e));
     window.addEventListener('pointercancel', (e) => this.onUp(e, true));
+    // the side button of a stylus would otherwise open the browser's right-click menu
+    el.addEventListener('contextmenu', (e) => (e as PointerEvent).pointerType === 'pen' && e.preventDefault());
     el.addEventListener('pointerleave', () => {
       this.hover = null;
       this.drawOverlay();
@@ -387,6 +389,17 @@ export class Board extends Emitter<BoardEvents> {
       return;
     }
     if (this.gesture) return;
+
+    // A stylus's eraser end (buttons 32) or side button (buttons 2) rubs out, whatever tool is picked.
+    if (e.pointerType === 'pen' && e.buttons & 34 && this.tool !== 'hand') {
+      e.stopPropagation();
+      e.preventDefault();
+      const p = this.scene(e);
+      this.gesture = { kind: 'erase', pointerId: e.pointerId, last: p };
+      this.eraseAt(p, p);
+      this.drawOverlay();
+      return;
+    }
 
     const touchPans =
       e.pointerType === 'touch' && (!this.fingerDraws || Date.now() - this.penSeenAt < 1000 * 60 * 10) && this.tool !== 'select';
