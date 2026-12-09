@@ -3,6 +3,7 @@ import type { Board } from '../board/board';
 import { GraphObject, InkStroke, LineShape, MathObject, StickyNote, EmbedObject } from '../board/objects';
 import { inkColorFor } from '../board/paper';
 import { sleep } from '../core/events';
+import { nice } from '../math/keypoints';
 import { repairTex } from '../math/tex';
 import type { BoardAction, BoardSummary, Place, Pt, Rect } from './types';
 
@@ -389,8 +390,12 @@ export class TutorHands {
     const items = b.canvas.getObjects().map((o) => {
       const r = this.rectOf(o);
       let content: string | undefined;
+      let facts: string | undefined;
       if (o instanceof MathObject) content = o.latex;
-      else if (o instanceof GraphObject) content = o.fns.map((f) => f.expr).join('; ') || 'axes';
+      else if (o instanceof GraphObject) {
+        content = o.fns.map((f) => f.expr).join('; ') || 'axes';
+        facts = graphFacts(o);
+      }
       else if (o instanceof EmbedObject) content = o.animId;
       else if ((o as any).text) content = (o as any).text;
       return {
@@ -400,11 +405,29 @@ export class TutorHands {
         content,
         rect: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) },
         ...(selected.has(o) ? { selected: true } : {}),
+        ...(facts ? { facts } : {}),
       };
     });
     const v = b.visibleRect();
     return { page: info.index + 1, pageCount: info.count, items, view: { x: Math.round(v.x), y: Math.round(v.y), w: Math.round(v.w), h: Math.round(v.h) } };
   }
+}
+
+/** A graph's key points in words, for the tutor (exact, so it needn't work them out). */
+function graphFacts(g: GraphObject): string | undefined {
+  const pts = g.keyPoints();
+  if (!pts.length) return undefined;
+  const at = (k: string) => pts.filter((p) => p.kinds.includes(k as never)).map((p) => `(${nice(p.x)}, ${nice(p.y)})`);
+  const parts: string[] = [];
+  const roots = at('root');
+  const turning = at('turning');
+  const yInt = at('y-intercept');
+  const meet = at('intersection');
+  if (roots.length) parts.push(`crosses the x axis at ${roots.join(', ')}`);
+  if (yInt.length) parts.push(`crosses the y axis at ${yInt.join(', ')}`);
+  if (turning.length) parts.push(`turning point${turning.length > 1 ? 's' : ''} ${turning.join(', ')}`);
+  if (meet.length) parts.push(`the curves meet at ${meet.join(', ')}`);
+  return parts.join('; ').replace(/−/g, '-');
 }
 
 function edgePoint(r: Rect, toward: Pt, gap: number): Pt {

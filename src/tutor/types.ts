@@ -57,6 +57,8 @@ export interface BoardItemSummary {
   rect: Rect;
   /** Selected on the board right now (e.g. the student pressed "Ask the tutor" about it). */
   selected?: boolean;
+  /** For graphs: key points worked out exactly, e.g. "crosses the x axis at (1, 0); turning point (3, −4)". */
+  facts?: string;
 }
 
 export interface BoardSummary {
