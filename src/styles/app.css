@@ -1712,6 +1712,7 @@ input[type='range'] {
   z-index: 30;
   border: 2.5px dashed var(--accent);
   border-radius: 18px;
+  background: var(--accent-soft);
   background: color-mix(in srgb, var(--accent-soft) 70%, transparent);
   display: none;
   place-items: center;
