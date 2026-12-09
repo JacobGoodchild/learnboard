@@ -206,6 +206,7 @@ export function createOllamaBrain(url: string, model: string, sendPicture: boole
           if (!line) continue;
           const j = JSON.parse(line);
           if (j.error) throw new Error(j.error);
+          if (j.message?.thinking) thought = true;
           const t = j.message?.content;
           if (t) {
             got = true;
@@ -215,9 +216,16 @@ export function createOllamaBrain(url: string, model: string, sendPicture: boole
       }
     }
     let got = false;
+    let thought = false;
     yield* streamToSteps(text(), input.signal);
     if (!got && !input.signal.aborted) {
-      yield { say: "Sorry, I didn't manage an answer that time (the model ran out of room while thinking). Could you ask again, maybe a bit more simply?" };
+      // a "thinking" model spent its whole allowance thinking: say which version to use instead
+      const plain = /instruct/.test(model) ? null : model.replace(/(:[\w.]+?)?(-thinking)?$/, (_m, tag?: string) => `${tag ?? ':latest'}-instruct`.replace(':latest-instruct', ':4b-instruct'));
+      yield {
+        say: thought && plain
+          ? `Sorry, I ran out of time thinking before I could answer. This model always thinks first, which is slow on a computer without a graphics card. The version that answers straight away is ${plain}: run "ollama pull ${plain}", then put that name in Settings → Tutor.`
+          : "Sorry, I didn't manage an answer that time. Could you ask again, maybe a bit more simply?",
+      };
     }
   };
   /** Load the model and read the (unchanging) instructions now, so the first question is quick. */
