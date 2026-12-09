@@ -2,13 +2,16 @@ import type { Board } from '../board/board';
 import { MathObject } from '../board/objects';
 import { inkColorFor } from '../board/paper';
 import { katexHtml, texError } from '../math/tex';
-import { h, clear, modKey } from './dom';
+import { h, icon, clear, modKey } from './dom';
 import { dialog, toast } from './overlays';
 import { PEN_COLORS } from './tools';
 
 /** Quick-insert templates. "|" marks where the cursor goes. */
 export { FORMULAS } from '../math/formulas';
 import { FORMULAS } from '../math/formulas';
+import { Listener } from '../voice/speech';
+import { speechToLatex } from '../voice/spokenMaths';
+import { Mic } from 'lucide';
 
 export const QUICK: Record<string, [string, string][]> = {
   Basics: [
@@ -233,11 +236,43 @@ export function openMathEditor(
   };
   renderSizes();
 
+  // "Say it": speak the maths and it's written as LaTeX
+  let sayBtn: HTMLElement | null = null;
+  if (Listener.supported) {
+    let mic: Listener | null = null;
+    const label = h('span', null, 'Say it');
+    sayBtn = h('button', {
+      class: 'btn ghost',
+      style: 'height:32px;padding:0 10px;flex:none',
+      'data-tip': 'Say the maths, e.g. "x squared minus four over two"',
+      onclick: () => {
+        if (mic?.listening) return mic.stop();
+        mic = new Listener();
+        const before = ta.value.trim();
+        const show = (heard: string) => {
+          const tex = speechToLatex(heard);
+          if (!tex) return;
+          ta.value = before ? `${before} ${tex}` : tex;
+          update();
+        };
+        mic.on('interim', show);
+        mic.on('final', (heard) => { show(heard); mic?.stop(); });
+        mic.on('state', (st) => {
+          const on = st === 'listening';
+          sayBtn!.classList.toggle('active', on);
+          label.textContent = on ? 'Listening…' : 'Say it';
+        });
+        mic.on('error', (m) => toast(m, { ms: 6000 }));
+        mic.start(false);
+      },
+    }, icon(Mic, 17), label);
+  }
+
   d.body.append(
     ...(opts.note ? [h('div', { class: 'note', style: 'margin-bottom:10px' }, opts.note)] : []),
     preview,
     ta,
-    h('div', { class: 'row', style: 'margin-top:10px;justify-content:space-between' }, colorRow, h('div', { class: 'row', style: 'flex:none;gap:8px' }, h('span', { class: 'field-label' }, 'Size'), sizeSeg)),
+    h('div', { class: 'row', style: 'margin-top:10px;justify-content:space-between' }, colorRow, h('div', { class: 'row', style: 'flex:none;gap:8px' }, ...(sayBtn ? [sayBtn] : []), h('span', { class: 'field-label' }, 'Size'), sizeSeg)),
     tabsEl,
     grid,
   );

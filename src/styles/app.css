@@ -1970,3 +1970,10 @@ input[type='range'] {
     height: 13px;
   }
 }
+
+/* a ghost button that is switched on (e.g. Instant maths) */
+.btn.ghost.active {
+  background: color-mix(in srgb, var(--accent, #1f8a65) 16%, transparent);
+  color: var(--accent, #1f8a65);
+  font-weight: 600;
+}

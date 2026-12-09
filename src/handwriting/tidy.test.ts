@@ -8,6 +8,7 @@ describe('handwriting LaTeX tidy-up', () => {
   });
   it('fixes function names and spacing commands', () => {
     expect(tidyLatex('\\int s i n \\ x \\ d x')).toBe('\\int\\sin\\,x\\,dx');
+    expect(tidyLatex('\\chi+1')).toBe('x+1');
     expect(tidyLatex('f \\operatorname { s i n } \\textbf { x } \\space d \\textbf { x }')).toBe('f\\sin x\\,dx');
     expect(tidyLatex('\\frac { d y } { d x }')).toBe('\\frac{dy}{dx}');
   });

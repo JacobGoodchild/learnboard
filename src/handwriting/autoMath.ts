@@ -73,7 +73,13 @@ export function setupAutoMath(board: Board) {
     busy = true;
     try {
       const reader = await ensureReader(false);
-      if (!reader) return;
+      if (!reader) {
+        // switched on before, but the reader isn't on this device any more (cleared, or a new browser)
+        settings.set('autoMath', false);
+        board.setStyle({});
+        toast('Instant maths needs the handwriting reader. Press Instant maths again to get it.', { ms: 7000 });
+        return;
+      }
       const latex = (await reader.recognize(rasterizeStrokes(strokes))).trim();
       // the student may have rubbed it out or carried on while it was being read
       if (!latex || !strokes.every((s) => board.canvas.getObjects().includes(s))) return;

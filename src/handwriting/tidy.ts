@@ -28,6 +28,8 @@ export function tidyLatex(raw: string): string {
     return FUNCS.includes(name) ? `\\${name} ` : `\\operatorname{${name}} `;
   });
   s = s.replace(/\\mathrm\s*\{\s*d\s*\}/g, 'd');
+  // a quickly written x often reads as the Greek letter chi, which school maths hardly uses
+  s = s.replace(/\\chi(?![a-zA-Z])\s*/g, 'x ');
   // handwriting is never bold or italic on purpose: unwrap (innermost groups first)
   s = unwrap(s, ['textbf', 'mathbf', 'boldsymbol', 'bm', 'mathit', 'textit']);
   s = s.replace(/\\space/g, '\\,').replace(/\\ /g, '\\,');
