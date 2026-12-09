@@ -5,7 +5,7 @@ Brief: online tutoring room (big whiteboard, instant LaTeX, voice, call layout, 
 Work on `main`, push little and often. On restart: read this file, `git log`, `git status`, never redo committed work.
 
 ## Wake-ups (send_later scheduled tasks)
-- Rolling: trig_01NZHZb6Sg6NxmJLhUbkbwct (05:54Z) — push back after commits (delete + recreate).
+- Rolling: trig_01MdfQ66dPykFSjEVp4CCi6t (06:16Z) — push back after commits (delete + recreate).
 - Backups: trig_01QPuzakLQeyYjCpdWKGXT41 (23:00Z), trig_01LExJexLjtNexvbME5JzbWt (00:30Z),
   trig_01QkQfuTrtnEg9xPyDqf9uwg (02:00Z), trig_01VJPfwKuqtr4jhfb2N9f4Hc (03:30Z),
   trig_01P6AdL5BQgiiXcfyZqTiSgL (05:00Z), trig_015JkaigXaZSY1QHDw1KUw1n (06:30Z).
@@ -79,6 +79,8 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
 - 05:20 Plot after solving (sol.plot) + "crosses the x axis" line, expand/factorise (src/tutor/algebra.ts),
   calculus with negative/fractional powers (parsePowers, integralTex → ln|x|), tool rail compact ≤740px tall,
   nice() keeps short exact decimals, CI runs typecheck.
+
+- 05:25 Differentiation practice includes 1/x and root x terms; README 'Known limits' section.
 
 ## Next
 - Polish, bug hunt.
