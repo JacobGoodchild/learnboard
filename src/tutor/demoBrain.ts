@@ -240,6 +240,7 @@ export function createDemoBrain(): TutorBrain {
       else if (/unit circle|trig|sine|cosine/.test(t)) yield* lessonUnitCircle();
       else if (/check|done|finished|marked/.test(t)) yield* check(input, practice);
       else if (/hint|stuck|help me/.test(t)) yield* practice.hint();
+      else if (/timer|time me|countdown|stopwatch/.test(t)) yield* anim('timer', 'a countdown timer', 'Set the minutes, then press play. It turns orange for the last minute.')();
       else if (/newton|raphson|iterat/.test(t)) yield* anim('newton-raphson', 'Newton–Raphson', 'Each tangent meets the x axis at the next estimate. Move the start point and add steps: near a root the estimates close in very fast.')();
       else if (/binomial/.test(t)) yield* anim('binomial', 'the binomial distribution', 'Change n and p, and pick k. The blue bars add up to the probability shown at the top right.')();
       else if (/maclaurin|taylor|series expansion|power series/.test(t)) yield* anim('maclaurin', 'a Maclaurin series', 'The dashed curve is the polynomial. Add more terms and watch it hug the real curve further and further from zero.')();

@@ -21,7 +21,8 @@ Live site: https://jacobgoodchild.github.io/learnboard/
 - Multiple pages with thumbnails
 - Insert images and PDFs (choose which pages), or take a photo of written work with the camera; export the board as PNG, or the lesson as PDF notes
   (board pages followed by the conversation with typeset maths)
-- See-through protractor and ruler (in the animations gallery) to measure on the board
+- See-through protractor and ruler (in the animations gallery) to measure on the board, and a countdown
+  timer for timed questions
 - Laser pointer; autosave to the browser (if the browser blocks storage, as some private modes do,
   it says so and offers to save the lesson as a file)
 - Installable: use your browser's "Install app" or "Add to Home Screen". After the first visit it

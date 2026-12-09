@@ -36,6 +36,8 @@ export interface AnimationDef {
   /** Param advanced while playing (instead of / as well as time), units per second. */
   driveParam?: { key: string; perSecond: number; wrap?: boolean };
   autoplay?: boolean;
+  /** Keep true time while playing (a timer): no smoothing cap, and catches up after the tab was hidden. */
+  realTime?: boolean;
   /** Draw into a box from (0,0) to (w,h). */
   draw(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, p: Record<string, number>, th: AnimTheme): void;
 }

@@ -1,3 +1,4 @@
+import { timer } from './timer';
 import { binomial, maclaurin, newton } from './extra';
 import { normal, transforms } from './more';
 import { protractor, ruler } from './tools';
@@ -720,7 +721,7 @@ const riemann: AnimationDef = {
   },
 };
 
-export const ANIMATIONS: AnimationDef[] = [unitCircle, transforms, argand, tangent, riemann, newton, maclaurin, normal, binomial, shm, projectile, fields, protractor, ruler];
+export const ANIMATIONS: AnimationDef[] = [unitCircle, transforms, argand, tangent, riemann, newton, maclaurin, normal, binomial, shm, projectile, fields, protractor, ruler, timer];
 
 export function getAnimation(id: string): AnimationDef | undefined {
   const key = id.toLowerCase().replace(/[^a-z]/g, '');

@@ -100,7 +100,8 @@ export class AnimationHost {
     if (this.raf) return;
     this.last = performance.now();
     const tick = (now: number) => {
-      const dt = Math.min(0.1, (now - this.last) / 1000);
+      const raw = Math.max(0, (now - this.last) / 1000);
+      const dt = Math.min(0.1, raw);
       this.last = now;
       let any = false;
       for (const o of this.board.canvas.getObjects()) {
@@ -108,8 +109,8 @@ export class AnimationHost {
         const s = this.st(o);
         if (!s.playing) continue;
         any = true;
-        s.t += dt;
         const def = getAnimation(o.animId);
+        s.t += def?.realTime ? raw : dt;
         if (def?.driveParam) {
           const d = def.driveParam;
           const p = def.params.find((x) => x.key === d.key)!;
