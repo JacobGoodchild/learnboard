@@ -65,7 +65,8 @@ export function tokenize(text: string): Tok[] {
     .replace(/²/g, ' squared ').replace(/³/g, ' cubed ')
     .replace(/×|\*/g, ' times ').replace(/÷/g, ' divided by ')
     .replace(/√/g, ' root ')
-    .replace(/[,?!;:]|\.(?!\d)/g, ' ')
+    .replace(/,/g, ' COMMA ')
+    .replace(/[?!;:]|\.(?!\d)/g, ' ')
     // 13x → 13 x, 2(x → 2 ( x
     .replace(/(\d)([a-z(])/g, '$1 $2')
     .replace(/([=+\-^/()<>])/g, ' $1 ');
@@ -120,6 +121,15 @@ export function tokenize(text: string): Tok[] {
     else if (w === 'ex' || w === 'eggs' || w === 'x.') out.push({ t: 'var', v: 'x' });
     else out.push({ t: 'word', v: w });
   }
+  // a comma only matters between two bits of maths: (5, -8)
+  for (let k = out.length - 1; k >= 0; k--) {
+    if (out[k].v !== 'COMMA') continue;
+    const before = out[k - 1];
+    const after = out[k + 1];
+    const mathsy = (x?: Tok) => !!x && (x.t === 'num' || x.t === 'var' || (x.t === 'op' && !BINARY.has(x.v)));
+    if (mathsy(before) && mathsy(after) && after.v !== ')') out[k] = { t: 'op', v: ',' };
+    else out.splice(k, 1);
+  }
   // "a" is a letter when it sits next to an operator: "a plus b", "2 a"
   for (let k = 0; k < out.length; k++) {
     if (out[k].t !== 'word' || (out[k].v !== 'a' && out[k].v !== 'i')) continue;
@@ -134,6 +144,7 @@ type Item = Atom | { op: string };
 const isOp = (x: Item): x is { op: string } => 'op' in x;
 
 const OP_TEX: Record<string, string> = {
+  ',': ',',
   '+': '+', '-': '-', '×': '\\times', '÷': '\\div', '=': '=', '<': '<', '>': '>', '≤': '\\leq', '≥': '\\geq', '≠': '\\neq', '±': '\\pm',
 };
 
@@ -248,6 +259,11 @@ class Reader {
         let exp = e.inner ?? e.tex;
         // "e to the 2 x": a number then a letter is one power
         if (/^\d+$/.test(exp) && this.peek()?.t === 'var') exp += this.atom()!.tex;
+        // "x to the power 1 over 2": a fraction is the whole power
+        else if (/^\d+$/.test(exp) && this.peek()?.v === '/' && this.peek(1)?.t === 'num') {
+          exp = `\\frac{${exp}}{${this.peek(1)!.v}}`;
+          this.i += 2;
+        }
         a = { tex: `${a.tex}^{${neg}${exp}}` };
       } else break;
     }
@@ -298,7 +314,7 @@ function join(items: Item[]): string {
     if (isOp(it)) {
       const tex = OP_TEX[it.op] ?? it.op;
       const unary = it.op === '-' && (k === 0 || isOp(items[k - 1]));
-      out += unary ? (out ? ' -' : '-') : ` ${tex} `;
+      out += unary ? (out ? ' -' : '-') : it.op === ',' ? ', ' : ` ${tex} `;
     } else out += it.tex;
   }
   return out.replace(/\s+/g, ' ').replace(/\(\s/g, '(').replace(/\s\)/g, ')').trim();
