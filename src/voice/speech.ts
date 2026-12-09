@@ -11,6 +11,31 @@ export interface SpeakEngine {
   cancel(): void;
 }
 
+/**
+ * Safari on iPad and iPhone only lets a page talk after the user has tapped something. Speaking a
+ * silent, empty phrase on the first tap or key press unlocks it for the rest of the lesson.
+ */
+function unlockOnFirstGesture() {
+  if (typeof window === 'undefined' || typeof speechSynthesis === 'undefined') return;
+  const unlock = () => {
+    window.removeEventListener('pointerdown', unlock, true);
+    window.removeEventListener('keydown', unlock, true);
+    if (speechSynthesis.speaking || speechSynthesis.pending) return;
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    speechSynthesis.speak(u);
+  };
+  window.addEventListener('pointerdown', unlock, true);
+  window.addEventListener('keydown', unlock, true);
+}
+
+unlockOnFirstGesture();
+
+/** Desktop Chrome cuts off long speech after about 15 s unless nudged; elsewhere the nudge does harm
+ * (on Android, pausing cancels the speech). */
+const needsKeepAlive =
+  typeof navigator !== 'undefined' && /Chrome\//.test(navigator.userAgent) && !/Android|Mobile|Edg\//.test(navigator.userAgent);
+
 /** The browser's built-in voices (free, no download). */
 export class BrowserVoice implements SpeakEngine {
   static supported = typeof speechSynthesis !== 'undefined';
@@ -60,9 +85,8 @@ export class BrowserVoice implements SpeakEngine {
         speechSynthesis.cancel();
         finish();
       });
-      // Chrome stops long utterances after ~15s unless nudged.
       const keepAlive = setInterval(() => {
-        if (speechSynthesis.speaking && !speechSynthesis.paused) {
+        if (needsKeepAlive && speechSynthesis.speaking && !speechSynthesis.paused) {
           speechSynthesis.pause();
           speechSynthesis.resume();
         }

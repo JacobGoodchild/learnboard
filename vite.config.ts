@@ -73,7 +73,7 @@ self.addEventListener('fetch', (e) => {
 export default defineConfig({
   base: './',
   build: {
-    target: 'es2022',
+    target: ['es2022', 'safari15', 'chrome100', 'firefox100'],
     chunkSizeWarningLimit: 4000,
   },
   worker: { format: 'es' },
