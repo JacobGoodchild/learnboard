@@ -245,6 +245,7 @@ export class Room {
     });
     themeBtn.classList.add('theme-btn');
     const settingsBtn = ib('Settings', SettingsIcon, () => openSettings(this));
+    const helpBtn = ib('Help: things to say and shortcuts  ?', Keyboard, () => this.showShortcuts());
     this.statusEl = h('span', { class: 'status-pill hide-narrow' }, h('span', { class: 'dot' }), 'Saved');
 
     top.append(
@@ -260,6 +261,7 @@ export class Room {
       exportBtn,
       historyBtn,
       themeBtn,
+      helpBtn,
       settingsBtn,
     );
 
@@ -1092,7 +1094,7 @@ export class Room {
   }
 
   showShortcuts() {
-    const d = dialog('Keyboard shortcuts', { wide: true });
+    const d = dialog('Shortcuts and things to say', { wide: true });
     const rows: [string, string][] = [
       ['Select / move', 'V'],
       ['Move around (or hold Space)', 'H'],
@@ -1120,13 +1122,28 @@ export class Room {
       ['Snap a rough shape neat', 'Hold the pen still'],
       ['Straight lines / perfect squares', 'Shift while drawing a shape'],
     ];
-    d.body.append(
+    const said: [string, string][] = [
+      ['Say maths to the tutor', '“solve x squared minus four equals zero”'],
+      ['Put maths on the board', '“write y equals two x plus one”'],
+      ['Say your working, line by line', '“start writing” … “stop writing”'],
+      ['Undo / remove the last thing', '“undo” / “rub that out”'],
+      ['Pages', '“new page” / “next page” / “previous page”'],
+      ['Zoom', '“zoom in” / “zoom out” / “show everything”'],
+      ['Tools and colours', '“eraser” / “pen” / “red pen”'],
+      ['Handwriting to typed maths', '“turn on instant maths”'],
+    ];
+    const grid = (list: [string, string][], kbd: boolean) =>
       h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:4px 28px' },
-        rows.map(([a, b]) => h('div', { style: 'display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--border);font-size:14px' }, h('span', null, a), h('span', { class: 'kbd' }, b))),
-      ),
+        list.map(([a, b]) => h('div', { style: 'display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--border);font-size:14px' }, h('span', null, a), h('span', kbd ? { class: 'kbd' } : { style: 'color:var(--text-2);text-align:right' }, b))));
+    d.body.append(
+      h('h3', { style: 'margin:0 0 6px;font-size:15px' }, 'Things you can say'),
+      h('p', { style: 'margin:0 0 8px;font-size:13.5px;color:var(--text-2)' }, 'Press Talk (or hold Q), or turn on Hands-free, then say:'),
+      grid(said, false),
+      h('h3', { style: 'margin:18px 0 6px;font-size:15px' }, 'Keyboard shortcuts'),
+      grid(rows, true),
     );
     d.foot.remove();
-    void Keyboard;
+
   }
 
   /** Whether any handwriting on the board is selected (used by the convert tool). */

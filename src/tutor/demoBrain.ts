@@ -357,7 +357,14 @@ async function* capabilities(): AsyncGenerator<TutorStep> {
   yield {
     say: "I'm the demo tutor. I follow a script rather than really understanding you, but I can still help: I can solve equations like 3x + 5 = 20 (with brackets too), differentiate or integrate polynomials (definite integrals too), look up formulas, plot graphs, show animations, and set practice questions and mark your answers. For a tutor that understands anything you say, switch to an AI tutor in Settings.",
   };
-  yield { suggest: ['Solve x^2 - 5x + 6 = 0', 'Differentiate 3x^2 - 4x + 1', "What's the cosine rule?", 'Give me a practice question', 'Start the demo lesson'] };
+  yield { say: 'You can also talk to me: say maths out loud, like x squared minus four equals zero, and it gets written properly. Ask me what you can say to hear more.' };
+  yield { suggest: ['Solve x^2 - 5x + 6 = 0', 'Differentiate 3x^2 - 4x + 1', "What's the cosine rule?", 'Give me a practice question', 'What can I say?'] };
+}
+
+/** The voice features, for "what can I say?". */
+async function* voiceHelp(): AsyncGenerator<TutorStep> {
+  yield { say: "Press Talk, or turn on Hands-free, and just speak. Say maths in words, like x squared minus thirteen x plus forty equals zero, and it's written as proper maths. Say write, then some maths, to put it on the board. Say start writing, and everything you say goes on the board line by line until you say stop writing. You can also say undo, rub that out, new page, zoom in, eraser or red pen." };
+  yield { suggest: ['Give me a practice question', 'Solve x^2 - 13x + 40 = 0'] };
 }
 
 function extractEquation(text: string): string | null {
@@ -579,7 +586,8 @@ export function createDemoBrain(): TutorBrain {
       } else if (latex) {
         yield { say: "I've written that on the board for you." };
         yield { action: { type: 'write_latex', latex } };
-      } else if (/what can you|who are you|help|how does/.test(t)) yield* capabilities();
+      } else if (/what can i say|voice commands?|can i talk|talk to you|speak to you|use my voice/.test(t)) yield* voiceHelp();
+      else if (/what can you|who are you|help|how does/.test(t)) yield* capabilities();
       else if (/clear/.test(t)) {
         yield { action: { type: 'clear_page' } };
         yield { say: 'All clear.' };
