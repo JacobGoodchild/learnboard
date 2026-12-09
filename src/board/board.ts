@@ -61,6 +61,9 @@ interface BoardEvents {
 }
 
 const MAX_HISTORY = 120;
+/** Undo copies are whole pages, so on a very busy page keep fewer of them (characters, about 2 bytes each). */
+const MAX_HISTORY_CHARS = 30_000_000;
+const MIN_HISTORY = 10;
 
 /** Fabric canvas that paints our paper + grid as the background. */
 class BoardCanvas extends Canvas {
@@ -1274,6 +1277,8 @@ export class Board extends Emitter<BoardEvents> {
     this.stacks.set(this.pageId, st);
     st.undo.push(this.current);
     if (st.undo.length > MAX_HISTORY) st.undo.shift();
+    let chars = st.undo.reduce((n, x) => n + (x?.length ?? 0), 0);
+    while (chars > MAX_HISTORY_CHARS && st.undo.length > MIN_HISTORY) chars -= st.undo.shift()?.length ?? 0;
     st.redo = [];
     this.current = snap;
     this.emitHistory();
