@@ -1,7 +1,7 @@
 import { TOPICS, makeQuestion, topicFromText, topicLabel, type Question, type TopicId } from './practice';
 import { findFormulas } from '../math/formulas';
 import { solveSimultaneous } from './simultaneous';
-import { antiderivative, derivative, parsePoly, polyTex, solveEquation, steps, type Solution } from './polyCalc';
+import { antiderivative, derivative, parsePoly, plainFromTex, polyTex, solveEquation, steps, type Solution } from './polyCalc';
 import type { TutorBrain, TutorInput, TutorStep } from './types';
 
 /**
@@ -13,7 +13,7 @@ import type { TutorBrain, TutorInput, TutorStep } from './types';
 const SUGGEST_START = ['Start the demo lesson', 'Give me a practice question', 'Show me the unit circle', 'Plot y = sin(2x)', 'What can you do?'];
 
 /** "solve 3x + 5 = 20": the working, line by line. */
-function* solving(sol: Solution, covered: string[]): Generator<TutorStep> {
+function* solving(sol: Solution, covered: string[], next?: string[], onBoard = false): Generator<TutorStep> {
   covered.push(`solved $${sol.lines[0]}$`);
   const intro = {
     linear: 'Get the x terms on one side and the numbers on the other, then divide.',
@@ -25,7 +25,9 @@ function* solving(sol: Solution, covered: string[]): Generator<TutorStep> {
     parallel: "These two lines have the same gradient, so they never cross at a single point. There isn't one solution.",
   }[sol.how];
   yield { say: intro };
-  for (let i = 0; i < sol.lines.length; i++) {
+  // when the equation is already on the board (the student selected it), don't write it again
+  const from = onBoard && sol.how !== 'simultaneous' && sol.how !== 'parallel' && sol.lines.length > 1 ? 1 : 0;
+  for (let i = from; i < sol.lines.length; i++) {
     const last = i === sol.lines.length - 1 && sol.how !== 'none' && sol.how !== 'parallel';
     yield { action: { type: 'write_latex', latex: sol.lines[i], ...(last ? { color: '#2f9a5a' } : {}) } };
   }
@@ -33,7 +35,7 @@ function* solving(sol: Solution, covered: string[]): Generator<TutorStep> {
     const about = sol.how === 'formula' ? sol.answer.replace(/^.*which is about/, ', which is about') : '';
     yield { say: `So $${sol.tex}$${about}.` };
   }
-  yield { suggest: ['Give me a practice question', 'Pick a topic'] };
+  yield { suggest: next ?? ['Give me a practice question', 'Pick a topic'] };
 }
 
 /** "differentiate 3x^2 + 1" / "integrate x^3": work it out, term by term, on the board. */
@@ -261,7 +263,7 @@ function extractEquation(text: string): string | null {
 }
 
 /** "Can you help me with …" about something selected on the board. */
-async function* helpWith(input: TutorInput, latex: string | undefined, practice: Practice): AsyncGenerator<TutorStep> {
+async function* helpWith(input: TutorInput, latex: string | undefined, practice: Practice, covered: string[]): AsyncGenerator<TutorStep> {
   const picked = input.board.items.filter((i) => i.selected);
   if (practice.current) {
     // about their own working: mark it; otherwise a nudge
@@ -272,6 +274,20 @@ async function* helpWith(input: TutorInput, latex: string | undefined, practice:
   const topic = latex ? topicFromText(guessTopic(latex)) : null;
   if (latex) {
     yield { say: `Let's look at $${latex}$.` };
+    // something the demo can work out itself: an equation to solve, or an expression to differentiate
+    const plain = plainFromTex(latex);
+    const sol = plain.includes('=') && !/^\s*[xy]\s*=\s*-?[\d./]+\s*$/.test(plain) ? (solveSimultaneous(plain) ?? solveEquation(plain)) : null;
+    if (sol) {
+      yield* solving(sol, covered, topic ? [`Practise ${topicLabel(topic)}`, 'Pick a topic'] : undefined, true);
+      return;
+    }
+    const f = !plain.includes('=') ? parsePoly(plain) : null;
+    if (f && f.some((t) => t.p > 0)) {
+      const p = polyTex(f).replace(/\{|\}/g, '');
+      yield { say: 'What would you like to do with it?' };
+      yield { suggest: [`Differentiate ${p}`, `Integrate ${p}`, `Plot y = ${p}`] };
+      return;
+    }
     yield {
       say: "I'm the scripted demo tutor, so I can't work through your own maths. An AI tutor can: turn one on in Settings, Tutor. I can set you a similar question to practise, though.",
     };
@@ -319,7 +335,7 @@ export function createDemoBrain(): TutorBrain {
       const isRequest = /^(please |can you |could you |now )?(differentiate|integrate|show|explain|what|how|why|teach|tell|help|plot|graph|draw|sketch|find|solve|expand|factori[sz]e|simplify|give|let'?s)\b/.test(t);
       if (/^can you help me with /.test(t)) {
         // from "Ask the tutor" on something selected
-        yield* helpWith(input, latex, practice);
+        yield* helpWith(input, latex, practice, covered);
         return;
       }
       if (practice.current && !wantsQuestion && !isRequest && /\d|=/.test(t)) {

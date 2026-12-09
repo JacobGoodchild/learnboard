@@ -191,8 +191,13 @@ export function solveEquation(text: string): Solution | null {
 }
 
 /** For an unsolved linear or quadratic equation, its exact solution (small models slip on arithmetic). */
+/** Board LaTeX as plain maths the solvers can read ("x² - 5x + 6 = 0"). */
+export function plainFromTex(latex: string): string {
+  return texToPlain(latex.replace(/\\(text|mathrm)\{[^}]*\}/g, ' ').replace(/\\q?quad/g, ' '));
+}
+
 export function equationFacts(latex: string): string | undefined {
-  const plain = texToPlain(latex.replace(/\\(text|mathrm)\{[^}]*\}/g, ' ').replace(/\\q?quad/g, ' '));
+  const plain = plainFromTex(latex);
   if (!plain.includes('=') || /^\s*x\s*=|=\s*x\s*$/.test(plain)) return undefined;
   const sol = solveEquation(plain);
   return sol ? sol.answer : undefined;

@@ -144,3 +144,24 @@ describe('demo tutor summary', () => {
     expect(s).toContain('We solved $3x + 5 = 20$, differentiated $x^{3}$ and looked up the sine rule.');
   });
 });
+
+describe('demo tutor: Ask tutor about a selected equation', () => {
+  const ask = (latex: string): TutorInput => ({
+    ...input(`Can you help me with $${latex}$?`),
+    board: { page: 1, pageCount: 1, items: [{ id: 'a', kind: 'math', author: 'user', content: latex, rect: { x: 0, y: 0, w: 10, h: 10 }, selected: true }], view: { x: 0, y: 0, w: 100, h: 100 } },
+  });
+  const run = async (brain: ReturnType<typeof createDemoBrain>, i: TutorInput) => {
+    const out: TutorStep[] = [];
+    for await (const s of brain.respond(i)) out.push(s);
+    return out;
+  };
+  it('solves a selected equation', async () => {
+    const r = await run(createDemoBrain(), ask('x^{2} - 5x + 6 = 0'));
+    expect(said(r)).toMatch(/\$x = 2 .*x = 3\$/);
+  });
+  it('offers to differentiate a selected expression', async () => {
+    const r = await run(createDemoBrain(), ask('3x^{2} - 4x'));
+    const chips = r.flatMap((s) => ('suggest' in s ? s.suggest : []));
+    expect(chips).toEqual(['Differentiate 3x^2 - 4x', 'Integrate 3x^2 - 4x', 'Plot y = 3x^2 - 4x']);
+  });
+});
