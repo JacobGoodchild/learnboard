@@ -134,7 +134,8 @@ export function tutorSettingsSection(el: HTMLElement, room: Room) {
       h('li', null, 'Install Ollama from ollama.com (free).'),
       h('li', null, 'In a terminal, get a model: ', h('code', null, 'ollama pull qwen2.5:7b')),
       h('li', null, 'Let this website talk to Ollama by setting OLLAMA_ORIGINS to ', h('code', null, SITE_ORIGIN), ', then restart Ollama. On a Mac: ', h('code', null, `launchctl setenv OLLAMA_ORIGINS "${SITE_ORIGIN}"`), '. On Windows: add it under “Edit environment variables for your account”.'),
-      h('li', null, 'Press Connect.'));
+      h('li', null, 'Press Connect. If your browser asks to let this site use devices on your local network, choose Allow: that is how it reaches Ollama on your computer.'),
+      h('li', null, 'Safari may refuse to reach Ollama from a website. If so, use Chrome, Edge or Firefox.'));
     box.append(
       h('div', { class: 'row', style: 'gap:10px' },
         h('div', { class: 'field', style: 'margin:0' }, h('label', null, 'Ollama address'), url),

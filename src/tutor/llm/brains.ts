@@ -156,7 +156,8 @@ export async function ollamaModels(url: string): Promise<string[]> {
     // the browser hides the reason: either Ollama isn't running or it is refusing this website
     throw new Error(
       `couldn't reach Ollama at ${url}. Check it's running, and that it allows this site ` +
-        `(set OLLAMA_ORIGINS to ${location.origin}, then restart Ollama).`,
+        `(set OLLAMA_ORIGINS to ${location.origin}, then restart Ollama). If the browser asked about ` +
+        `devices on your local network, allow it (the site settings by the address bar can change this).`,
     );
   }
   if (!r.ok) throw new Error(`Ollama answered ${r.status}`);

@@ -65,7 +65,9 @@ OLLAMA_ORIGINS=https://jacobgoodchild.github.io ollama serve
 ```
 
 then pull a model (`ollama pull qwen2.5:7b`, Apache 2.0 licence) and press **Connect** in Settings.
-If you choose a different model, check its licence allows your use.
+If you choose a different model, check its licence allows your use. If the browser asks whether the
+site may use devices on your local network, choose Allow (that's how it reaches Ollama). Use Chrome,
+Edge or Firefox for this: Safari may refuse.
 
 AI tutors can also set questions from the built-in practice generator (`[question: integration]`);
 they are then told the exact answer and worked solution, so even a small model marks reliably.
