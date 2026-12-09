@@ -26,7 +26,10 @@ function* solving(sol: Solution, covered: string[]): Generator<TutorStep> {
     const last = i === sol.lines.length - 1 && sol.how !== 'none';
     yield { action: { type: 'write_latex', latex: sol.lines[i], ...(last ? { color: '#2f9a5a' } : {}) } };
   }
-  if (sol.how !== 'none') yield { say: `So ${sol.answer}.` };
+  if (sol.tex) {
+    const about = sol.how === 'formula' ? sol.answer.replace(/^.*which is about/, ', which is about') : '';
+    yield { say: `So $${sol.tex}$${about}.` };
+  }
   yield { suggest: ['Give me a practice question', 'Pick a topic'] };
 }
 

@@ -113,6 +113,8 @@ export interface Solution {
   lines: string[];
   /** Plain words, e.g. "x = 2 or x = 3". */
   answer: string;
+  /** The answer as LaTeX, for speaking and showing (not for 'none'). */
+  tex?: string;
   how: 'linear' | 'factorise' | 'formula' | 'none' | 'repeated';
 }
 
@@ -139,7 +141,7 @@ export function solveEquation(text: string): Solution | null {
     const step = `${polyTex([{ c: frac(a), p: 1 }])} = ${-b}`;
     if (step !== original) lines.push(step);
     lines.push(`x = ${fracTex(-b, a)}`);
-    return { lines, answer: `x = ${fracSaid(-b, a)}`, how: 'linear' };
+    return { lines, answer: `x = ${fracSaid(-b, a)}`, tex: lines.at(-1), how: 'linear' };
   }
   const a = co(2);
   const b = co(1);
@@ -166,10 +168,10 @@ export function solveEquation(text: string): Solution | null {
     const kTex = k === 1 ? '' : k === -1 ? '-' : String(k);
     if (D === 0) {
       lines.push(`${kTex}${bracket(r1)}^2 = 0`, `x = ${fracTex(r1.n, r1.d)}`);
-      return { lines, answer: `x = ${fracSaid(r1.n, r1.d)} (a repeated root)`, how: 'repeated' };
+      return { lines, answer: `x = ${fracSaid(r1.n, r1.d)} (a repeated root)`, tex: lines.at(-1), how: 'repeated' };
     }
     lines.push(`${kTex}${bracket(r1)}${bracket(r2)} = 0`, `x = ${fracTex(r1.n, r1.d)} \\ \\text{or}\\ x = ${fracTex(r2.n, r2.d)}`);
-    return { lines, answer: `x = ${fracSaid(r1.n, r1.d)} or x = ${fracSaid(r2.n, r2.d)}`, how: 'factorise' };
+    return { lines, answer: `x = ${fracSaid(r1.n, r1.d)} or x = ${fracSaid(r2.n, r2.d)}`, tex: lines.at(-1), how: 'factorise' };
   }
   lines.push(`x = \\frac{${-b} \\pm \\sqrt{${D}}}{${2 * a}}`);
   // exact form: pull square factors out of the root, then cancel, e.g. (2 ± √8)/2 = 1 ± √2
@@ -185,7 +187,7 @@ export function solveEquation(text: string): Solution | null {
   const x1 = (-b - Math.sqrt(D)) / (2 * a);
   const x2 = (-b + Math.sqrt(D)) / (2 * a);
   lines.push(`x \\approx ${sf(x1)} \\ \\text{or}\\ x \\approx ${sf(x2)}`);
-  return { lines, answer: `x = ${exactSaid}, which is about ${sf(x1)} or ${sf(x2)}`, how: 'formula' };
+  return { lines, answer: `x = ${exactSaid}, which is about ${sf(x1)} or ${sf(x2)}`, tex: `x = ${exact}`, how: 'formula' };
 }
 
 /** For an unsolved linear or quadratic equation, its exact solution (small models slip on arithmetic). */
