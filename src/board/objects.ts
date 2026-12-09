@@ -470,6 +470,32 @@ export class GraphObject extends FabricObject {
     ctx.restore();
   }
 
+  /**
+   * The curve point nearest a local point (origin at the graph's centre), if one is within `tol`
+   * local units vertically. Used to show coordinates when pointing at a curve.
+   */
+  traceAt(lx: number, ly: number, tol: number): { x: number; y: number; lx: number; ly: number; color: string } | null {
+    const w = this.width;
+    const h = this.height;
+    if (Math.abs(lx) > w / 2 || Math.abs(ly) > h / 2) return null;
+    const x = this.xMin + ((lx + w / 2) / w) * (this.xMax - this.xMin);
+    const toLy = (y: number) => h / 2 - ((y - this.yMin) / (this.yMax - this.yMin)) * h;
+    let best: { x: number; y: number; lx: number; ly: number; color: string } | null = null;
+    let bestD = tol;
+    this.parsed().forEach((g, i) => {
+      if (!g || g.kind !== 'y') return;
+      const y = g.fn(x);
+      if (!Number.isFinite(y)) return;
+      const cy = toLy(y);
+      const d = Math.abs(cy - ly);
+      if (d <= bestD && Math.abs(cy) <= h / 2) {
+        bestD = d;
+        best = { x, y, lx, ly: cy, color: this.fns[i].color };
+      }
+    });
+    return best;
+  }
+
   /** A small key in the top corner: each curve's equation in its colour. */
   private renderKey(ctx: CanvasRenderingContext2D, parsed: (ParsedGraph | null)[], px: number) {
     const rows = parsed.map((g, i) => (g ? { text: texToPlain(g.label), color: this.fns[i].color } : null)).filter((r): r is { text: string; color: string } => !!r);

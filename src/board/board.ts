@@ -836,6 +836,9 @@ export class Board extends Emitter<BoardEvents> {
       }
     }
 
+    // coordinates when pointing at a curve (select and hand tools)
+    if (this.hover && !g && (this.tool === 'select' || this.tool === 'hand')) this.drawTrace(ctx, this.hover, zoom);
+
     // tool cursors
     const hv = this.hover;
     if (hv && !this.spaceDown && this.tool !== 'select' && this.tool !== 'hand') {
@@ -863,6 +866,55 @@ export class Board extends Emitter<BoardEvents> {
         ctx.arc(hv.x, hv.y, 5 / zoom, 0, Math.PI * 2);
         ctx.fill();
       }
+    }
+  }
+
+  private drawTrace(ctx: CanvasRenderingContext2D, at: { x: number; y: number }, zoom: number) {
+    const objs = this.canvas.getObjects();
+    for (let i = objs.length - 1; i >= 0; i--) {
+      const o = objs[i];
+      if (!(o instanceof GraphObject) || !o.visible) continue;
+      const m = o.calcTransformMatrix();
+      const local = util.transformPoint(new Point(at.x, at.y), util.invertTransform(m));
+      const scale = Math.abs(o.scaleY || 1) * zoom;
+      const hit = o.traceAt(local.x, local.y, 14 / scale);
+      if (!hit) {
+        if (Math.abs(local.x) <= o.width / 2 && Math.abs(local.y) <= o.height / 2) return; // over a graph, not near a curve
+        continue;
+      }
+      const p = util.transformPoint(new Point(hit.lx, hit.ly), m);
+      const r = 5 / zoom;
+      ctx.save();
+      ctx.fillStyle = hit.color;
+      ctx.strokeStyle = this.paper === 'dark' ? '#111' : '#fff';
+      ctx.lineWidth = 2 / zoom;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      const nice = (v: number) => {
+        const s = (Math.round(v * 100) / 100).toString();
+        return s === '-0' ? '0' : s.replace('-', '−');
+      };
+      const text = `(${nice(hit.x)}, ${nice(hit.y)})`;
+      const fs = 13 / zoom;
+      ctx.font = `600 ${fs}px Inter Variable, Inter, system-ui, sans-serif`;
+      const tw = ctx.measureText(text).width;
+      const pad = 6 / zoom;
+      const bx = p.x + 10 / zoom;
+      const by = p.y - 10 / zoom - fs - pad * 2;
+      ctx.fillStyle = this.paper === 'dark' ? 'rgba(20,24,32,0.92)' : 'rgba(255,255,255,0.95)';
+      ctx.strokeStyle = hit.color;
+      ctx.lineWidth = 1.2 / zoom;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, tw + pad * 2, fs + pad * 2, 6 / zoom);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = this.paper === 'dark' ? '#eef1f5' : '#1d2433';
+      ctx.textBaseline = 'top';
+      ctx.fillText(text, bx + pad, by + pad);
+      ctx.restore();
+      return;
     }
   }
 
