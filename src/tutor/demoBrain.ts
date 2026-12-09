@@ -437,7 +437,24 @@ function guessTopic(tex: string): string {
   return '';
 }
 
+/** The idea behind each method, for "why?" after the tutor has worked something out. */
+const IDEAS: Record<string, string> = {
+  linear: "We want x on its own. An equation is like a balance: whatever you do to one side, you do to the other, so it stays true. So first move the numbers away from the x side, then divide by the number in front of x.",
+  factorise: "If two things multiply to make zero, one of them has to be zero. That's why we get one side equal to zero and put it into brackets: then each bracket can be set to zero, and each gives an answer.",
+  repeated: "Here both brackets are the same, like (x minus 3) times (x minus 3). So setting each to zero gives the same answer twice. On a graph, the curve just touches the x axis at that point.",
+  formula: "Some quadratics won't go into brackets with nice numbers. The quadratic formula always works: put a, b and c into it, carefully with the signs. The plus or minus gives the two answers.",
+  none: "b squared minus 4 a c is the bit under the square root in the quadratic formula. If it's negative there's no real square root, so no real answers: the curve never touches the x axis.",
+  simultaneous: "Two unknowns need two equations. We make the number in front of one letter match in both equations, then add or subtract them so that letter disappears. That leaves one equation with one letter, which we solve, then put back in to find the other.",
+  parallel: "If the two equations have the same gradient, their lines are parallel, so they never cross, and there's no single answer that works for both.",
+  d: "Differentiating finds the gradient, how steep the curve is at any point. For x to a power, the rule is: bring the power down in front, then take one off the power. A number on its own has a gradient of zero, so it disappears.",
+  i: "Integrating is differentiating backwards. So for x to a power we add one to the power, then divide by the new power. We add plus c because any number would have disappeared when differentiating, so we can't know what it was.",
+  definite: "A definite integral gives the area between the curve and the x axis, between the two limits. We integrate, then put in the top limit and take away the bottom limit. Areas below the x axis count as negative.",
+  expand: "Expanding means multiplying out the brackets. Every term in one bracket multiplies every term in the other, then we collect the like terms, the x squareds together, the x's together and the numbers together.",
+  factor: "Factorising is expanding backwards: we look for what multiplied together to make the expression. First take out anything every term shares. For a quadratic, find two numbers that multiply to the last number and add to the middle one.",
+};
+
 export function createDemoBrain(): TutorBrain {
+  let idea = '';
   const practice = new Practice();
   const covered: string[] = [];
   return {
@@ -468,6 +485,7 @@ export function createDemoBrain(): TutorBrain {
       const solve = /^(?:please |can you |could you |now |help me )?((?:solve|find x)\b.+)$/.exec(t);
       const sol = solve && (solveSimultaneous(solve[1]) ?? solveEquation(solve[1]) ?? solveWithBrackets(solve[1]));
       if (sol) {
+        idea = IDEAS[sol.how] ?? '';
         yield* solving(sol, covered);
         return;
       }
@@ -478,6 +496,7 @@ export function createDemoBrain(): TutorBrain {
           const w = expand(what);
           if (w) {
             covered.push(`expanded $${w.lines[0]}$`);
+            idea = IDEAS.expand;
             yield { say: w.lines.length > 2 ? 'Multiply every term in the first bracket by every term in the second, then collect like terms.' : "Multiply everything inside the bracket by what's outside it." };
             for (const [i, line] of w.lines.entries()) yield { action: { type: 'write_latex', latex: line, ...(i === w.lines.length - 1 ? { color: '#2f9a5a' } : {}) } };
             yield { say: `So it's $${w.result}$.` };
@@ -488,6 +507,7 @@ export function createDemoBrain(): TutorBrain {
           const w = factorise(what);
           if (w) {
             covered.push(`factorised $${w.lines[0]}$`);
+            idea = IDEAS.factor;
             yield { say: 'Take out any common factor first. Then look for two numbers that multiply to the last term and add to the middle one.' };
             for (const [i, line] of w.lines.entries()) yield { action: { type: 'write_latex', latex: line, ...(i === w.lines.length - 1 ? { color: '#2f9a5a' } : {}) } };
             yield { say: `So it's $${w.result}$. You can check by expanding it again.` };
@@ -508,7 +528,10 @@ export function createDemoBrain(): TutorBrain {
         }
       }
       if (calc) {
-        const ok = yield* calculus(/^(differentiate|find the derivative|derivative)|dy\/dx|gradient/.test(calc[1]) ? 'd' : 'i', input.text.slice(input.text.length - calc[2].length), covered);
+        const op = /^(differentiate|find the derivative|derivative)|dy\/dx|gradient/.test(calc[1]) ? 'd' : 'i';
+        const before = covered.length;
+        const ok = yield* calculus(op, input.text.slice(input.text.length - calc[2].length), covered);
+        if (ok) idea = covered[before]?.startsWith('worked out') ? IDEAS.definite : IDEAS[op];
         if (ok) return;
       }
       // they gave some maths the demo can't handle: say so, rather than doing something else
@@ -587,7 +610,10 @@ export function createDemoBrain(): TutorBrain {
         yield { say: "I've written that on the board for you." };
         yield { action: { type: 'write_latex', latex } };
       } else if (/what can i say|voice commands?|can i talk|talk to you|speak to you|use my voice/.test(t)) yield* voiceHelp();
-      else if (/what can you|who are you|help|how does/.test(t)) yield* capabilities();
+      else if (idea && /^(why|how come|explain|how does that work|how did you|i don'?t (get|understand)|what does that mean|can you explain)/.test(t)) {
+        yield { say: idea };
+        yield { suggest: ['Give me a practice question', 'What can you do?'] };
+      } else if (/what can you|who are you|help|how does/.test(t)) yield* capabilities();
       else if (/clear/.test(t)) {
         yield { action: { type: 'clear_page' } };
         yield { say: 'All clear.' };

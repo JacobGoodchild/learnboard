@@ -212,3 +212,15 @@ describe('demo tutor algebra', () => {
     expect(last(await turn(brain, 'integrate 1/x^2 from 1 to 2'))).toBe('= \\frac{1}{2}');
   });
 });
+
+describe('why after a worked answer', () => {
+  it('explains the method it last used', async () => {
+    const b = createDemoBrain();
+    await turn(b, 'solve 2x + 3 = 11');
+    expect(said(await turn(b, 'why'))).toMatch(/balance/);
+    await turn(b, 'differentiate x^3');
+    expect(said(await turn(b, "I don't get it"))).toMatch(/power down/);
+    await turn(b, 'solve x^2 - 5x + 6 = 0');
+    expect(said(await turn(b, 'explain'))).toMatch(/multiply to make zero/);
+  });
+});
