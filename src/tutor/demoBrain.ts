@@ -1,5 +1,6 @@
 import { TOPICS, makeQuestion, topicFromText, topicLabel, type Question, type TopicId } from './practice';
 import { findFormulas } from '../math/formulas';
+import { solveSimultaneous } from './simultaneous';
 import { antiderivative, derivative, parsePoly, polyTex, solveEquation, steps, type Solution } from './polyCalc';
 import type { TutorBrain, TutorInput, TutorStep } from './types';
 
@@ -20,10 +21,12 @@ function* solving(sol: Solution, covered: string[]): Generator<TutorStep> {
     repeated: "Rearrange so one side is zero. It's a perfect square, so there's just one answer.",
     formula: "Rearrange so one side is zero. This one doesn't factorise nicely, so we use the quadratic formula.",
     none: 'Rearrange so one side is zero and work out b squared minus 4 a c. It is negative, so there are no real solutions: the graph never crosses the x axis.',
+    simultaneous: 'Number the equations. Make one letter match in both, then add or subtract to get rid of it. Solve for the other letter, then substitute back.',
+    parallel: "These two lines have the same gradient, so they never cross at a single point. There isn't one solution.",
   }[sol.how];
   yield { say: intro };
   for (let i = 0; i < sol.lines.length; i++) {
-    const last = i === sol.lines.length - 1 && sol.how !== 'none';
+    const last = i === sol.lines.length - 1 && sol.how !== 'none' && sol.how !== 'parallel';
     yield { action: { type: 'write_latex', latex: sol.lines[i], ...(last ? { color: '#2f9a5a' } : {}) } };
   }
   if (sol.tex) {
@@ -326,7 +329,7 @@ export function createDemoBrain(): TutorBrain {
       }
       const calc = /^(?:please |can you |could you |now )?(differentiate|integrate|find the derivative of|derivative of|find the integral of|integral of|(?:find |what is |what's )?dy\/dx (?:of |for |when |if |given )?|(?:find |work out )?the gradient function (?:of |for )?)\s*(.+)$/.exec(t);
       const solve = /^(?:please |can you |could you |now |help me )?solve\s+(.+)$/.exec(t);
-      const sol = solve && solveEquation(solve[1]);
+      const sol = solve && (solveSimultaneous(solve[1]) ?? solveEquation(solve[1]));
       if (sol) {
         yield* solving(sol, covered);
         return;

@@ -115,7 +115,7 @@ export interface Solution {
   answer: string;
   /** The answer as LaTeX, for speaking and showing (not for 'none'). */
   tex?: string;
-  how: 'linear' | 'factorise' | 'formula' | 'none' | 'repeated';
+  how: 'linear' | 'factorise' | 'formula' | 'none' | 'repeated' | 'simultaneous' | 'parallel';
 }
 
 /** Solve a linear or quadratic equation in x, showing the steps. Null if it isn't one. */
