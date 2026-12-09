@@ -34,7 +34,7 @@ export function showWelcome(start: { demo: () => void; settings: () => void; clo
     tip(PenLine, 'Write and draw', 'Use the pen (P). Draw a rough circle, line or box and hold the pen still for a moment to make it neat.'),
     tip(Sigma, 'Maths in a flash', 'Press M to type LaTeX, or write it by hand, select it and press “To maths”. Formulas, graphs (G) and animations are on the left.'),
     tip(Mic, 'Talk to the tutor', 'Hold Q or the Talk button to speak, or type in the chat. Press ? to see every shortcut.'),
-    tip(Sparkles, 'Choose a tutor brain', 'The demo tutor runs a short scripted lesson. For a real AI tutor (free, on your own device) open Settings → Tutor.'),
+    tip(Sparkles, 'Choose a tutor brain', 'The demo tutor runs a short lesson and sets practice questions it can mark. For a real AI tutor (free, on your own device) open Settings → Tutor.'),
   );
   d.foot.append(
     h('button', { class: 'btn', onclick: () => { choice = 'settings'; d.close(); } }, 'Set up an AI tutor'),
