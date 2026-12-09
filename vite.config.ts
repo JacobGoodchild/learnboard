@@ -1,5 +1,65 @@
 import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+
+/**
+ * Open-source notices. Every package whose code ends up in the site (main page and workers) is
+ * noted while bundling, and its licence text is written to third-party-licences.txt.
+ */
+const bundledPackages = new Set<string>();
+
+function packageRoot(id: string): string | null {
+  const clean = id.split('?')[0].replace(/\\/g, '/');
+  const i = clean.lastIndexOf('/node_modules/');
+  if (i < 0) return null;
+  const rest = clean.slice(i + 14).split('/');
+  const name = rest[0].startsWith('@') ? rest.slice(0, 2).join('/') : rest[0];
+  return clean.slice(0, i + 14) + name;
+}
+
+function noteBundled(): Plugin {
+  return {
+    name: 'learnboard-note-packages',
+    apply: 'build',
+    transform(_code, id) {
+      const root = packageRoot(id);
+      if (root) bundledPackages.add(root);
+      return null;
+    },
+  };
+}
+
+function licences(): Plugin {
+  return {
+    name: 'learnboard-licences',
+    apply: 'build',
+    generateBundle() {
+      const seen = new Map<string, string>();
+      // direct dependencies too (fonts arrive through CSS, which isn't noted above)
+      const deps = Object.keys(JSON.parse(readFileSync('package.json', 'utf8')).dependencies ?? {});
+      for (const d of deps) bundledPackages.add(join(process.cwd(), 'node_modules', d));
+      for (const root of bundledPackages) {
+        const pkgFile = join(root, 'package.json');
+        if (!existsSync(pkgFile)) continue;
+        const pkg = JSON.parse(readFileSync(pkgFile, 'utf8'));
+        const key = `${pkg.name}@${pkg.version}`;
+        if (seen.has(key)) continue;
+        const file = readdirSync(root).find((f) => /^(licen[cs]e|copying|notice)(\.|$)/i.test(f));
+        const licence = typeof pkg.license === 'string' ? pkg.license : pkg.license?.type ?? 'see package';
+        const text = file ? readFileSync(join(root, file), 'utf8').trim() : `Licence: ${licence}`;
+        seen.set(key, `${key} (${licence})\n${pkg.homepage ?? ''}\n\n${text}`);
+      }
+      const body = [...seen.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => v);
+      const head =
+        'Learnboard is built with these open-source packages. Their licences and notices follow.\n' +
+        'The Inter font is under the SIL Open Font Licence 1.1. AI models and the handwriting and speech\n' +
+        "models are not part of this site: they are downloaded from their publishers when you choose to\n" +
+        'use them, under their own licences (shown before each download).\n';
+      this.emitFile({ type: 'asset', fileName: 'third-party-licences.txt', source: [head, ...body].join('\n\n' + '-'.repeat(72) + '\n\n') });
+    },
+  };
+}
 
 /**
  * Writes sw.js (the offline cache) at build time. Its version comes from the built file names,
@@ -76,8 +136,8 @@ export default defineConfig({
     target: ['es2022', 'safari15', 'chrome100', 'firefox100'],
     chunkSizeWarningLimit: 4000,
   },
-  worker: { format: 'es' },
-  plugins: [serviceWorker()],
+  worker: { format: 'es', plugins: () => [noteBundled()] },
+  plugins: [noteBundled(), licences(), serviceWorker()],
   test: {
     environment: 'node',
   },

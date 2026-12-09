@@ -37,7 +37,11 @@ export function openSettings(room: Room, tab?: Tab) {
     else tutorSettingsSection(body, room);
   };
   d.body.append(tabs, body);
-  d.foot.append(h('span', { class: 'hint' }, 'Settings are saved in this browser only.'), h('button', { class: 'btn primary', onclick: () => d.close() }, 'Done'));
+  d.foot.append(
+    h('span', { class: 'hint' }, 'Settings are saved in this browser only. ',
+      h('a', { href: './third-party-licences.txt', target: '_blank', rel: 'noopener' }, 'Open-source licences')),
+    h('button', { class: 'btn primary', onclick: () => d.close() }, 'Done'),
+  );
   show(tab ?? lastTab);
 }
 

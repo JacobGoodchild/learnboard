@@ -127,6 +127,9 @@ the `gh-pages` branch. The first time, switch the site on in the repository's **
 under "Build and deployment" choose **Deploy from a branch**, pick **gh-pages** and **/ (root)**, and
 save. The site appears at the link above a minute or two later.
 
+The build writes `third-party-licences.txt` (linked from Settings) with the licence of every package
+that ends up in the site.
+
 Built with Vite and TypeScript, Fabric.js (board), perfect-freehand (ink), MathJax and KaTeX
 (maths), pdf.js and jsPDF, WebLLM, onnxruntime-web and lucide icons.
 
