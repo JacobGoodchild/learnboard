@@ -58,6 +58,7 @@ export function setupAutoMath(board: Board) {
   let timer = 0;
   let busy = false;
   let last: MathObject | null = null;
+  let told = false;
 
   const schedule = () => {
     clearTimeout(timer);
@@ -136,10 +137,14 @@ export function setupAutoMath(board: Board) {
     board.canvas.requestRenderAll();
     board.commit();
     last = obj;
-    toast('Turned your writing into maths', {
-      ms: 5000,
-      action: { label: 'Undo', run: () => void board.undo() },
-    });
+    // only the first time: after that it would keep covering the pen's colours while you write
+    if (!told) {
+      told = true;
+      toast('Turned your writing into maths. Not right? Press Undo (or Ctrl+Z, or say “undo”) to get your writing back.', {
+        ms: 7000,
+        action: { label: 'Undo', run: () => void board.undo() },
+      });
+    }
   }
 
   /** Turning it on: get the handwriting reader (asks before downloading it, once). */
