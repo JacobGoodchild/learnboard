@@ -40,17 +40,25 @@ export const db = {
 /* ---------------- assets ---------------- */
 
 const urls = new Map<string, string>();
+// Kept in memory too, so images still work (and still go into lesson files) when the browser
+// won't let us store anything, as in some private browsing modes.
+const blobs = new Map<string, Blob>();
 
 export async function saveAsset(id: string, blob: Blob): Promise<string> {
-  await db.put('assets', blob, id);
+  blobs.set(id, blob);
+  await db.put('assets', blob, id).catch((err) => console.warn('could not store image', err));
   const url = URL.createObjectURL(blob);
   urls.set(id, url);
   return url;
 }
 
+export async function getAsset(id: string): Promise<Blob | undefined> {
+  return blobs.get(id) ?? (await db.get<Blob>('assets', id).catch(() => undefined));
+}
+
 export async function assetUrl(id: string): Promise<string | null> {
   if (urls.has(id)) return urls.get(id)!;
-  const blob = await db.get<Blob>('assets', id);
+  const blob = await getAsset(id);
   if (!blob) return null;
   const url = URL.createObjectURL(blob);
   urls.set(id, url);

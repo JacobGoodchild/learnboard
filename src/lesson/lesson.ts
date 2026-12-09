@@ -85,6 +85,7 @@ class LessonStore extends Emitter<{ saved: void; list: void }> {
       this.emit('saved');
     } catch (e) {
       console.warn('Autosave failed', e);
+      throw e;
     }
   }
 

@@ -88,6 +88,13 @@ export async function openLessons(room: Room) {
   const render = async () => {
     clear(list);
     const all = await lessons.list();
+    if (room.saveBlocked) {
+      list.append(h('div', { class: 'note warn', style: 'grid-column:1/-1;display:flex;align-items:center;gap:10px' },
+        h('span', { style: 'flex:1' }, "This browser isn't letting learnboard save lessons, so they'll be lost when you close the tab. Save this one as a file to keep it."),
+        h('button', { class: 'btn', onclick: () => void room.downloadLessonFile() }, icon(Download, 16), 'Save as file')));
+    } else if (!all.length) {
+      list.append(h('div', { style: 'grid-column:1/-1;color:var(--text-2);font-size:14px' }, 'Nothing saved yet.'));
+    }
     for (const l of all) {
       const current = l.id === room.lesson.id;
       const card = h('div', {
@@ -149,7 +156,7 @@ export async function openLessons(room: Room) {
           if (!f) return;
           try {
             const lesson = await lessonFromFile(f);
-            await lessons.save(lesson);
+            await lessons.save(lesson).catch(() => {}); // if storage is blocked, the room says so
             d.close();
             await room.openLesson(lesson);
             toast(`Opened “${lesson.title}”`);

@@ -38,6 +38,7 @@ import type { Background } from '../board/paper';
 import { debounce, uid } from '../core/events';
 import { resolvedPaper, resolvedTheme, settings } from '../core/settings';
 import { hydrateAssets } from '../lesson/db';
+import { lessonToFile } from '../lesson/transfer';
 import { lessons, newLesson, newPage, type ChatMessage, type Lesson } from '../lesson/lesson';
 import { TutorHands } from '../tutor/actions';
 import { createDemoBrain } from '../tutor/demoBrain';
@@ -343,7 +344,7 @@ export class Room {
   }
 
   private markDirty() {
-    this.statusEl.lastChild!.textContent = 'Saving…';
+    if (!this.statusEl.classList.contains('bad')) this.statusEl.lastChild!.textContent = 'Saving…';
     this.saveSoon();
   }
 
@@ -351,8 +352,41 @@ export class Room {
     if (!this.lesson || this.switching) return;
     const page = this.lesson.pages[this.lesson.pageIndex];
     if (page && this.board) page.json = this.board.serialize();
-    await lessons.save(this.lesson);
-    if (this.statusEl) this.statusEl.lastChild!.textContent = 'Saved';
+    try {
+      await lessons.save(this.lesson);
+    } catch (err) {
+      console.warn('save failed', err);
+      this.setSaveStatus('Not saved', true);
+      if (!this.warnedSave) {
+        this.warnedSave = true;
+        toast("This browser isn't letting learnboard save (private browsing can do this). Save the lesson as a file to keep it.", {
+          ms: 20000,
+          action: { label: 'Save as file', run: () => void this.downloadLessonFile() },
+        });
+      }
+      return;
+    }
+    this.setSaveStatus('Saved');
+  }
+
+  private warnedSave = false;
+  /** True while the browser refuses to store lessons. */
+  saveBlocked = false;
+
+  private setSaveStatus(text: string, bad = false) {
+    this.saveBlocked = bad;
+    if (!this.statusEl) return;
+    this.statusEl.lastChild!.textContent = text;
+    this.statusEl.classList.toggle('bad', bad);
+    this.statusEl.title = bad ? 'Your work is not being saved in this browser. Use Lessons, then Save as a file.' : '';
+  }
+
+  async downloadLessonFile() {
+    const page = this.lesson.pages[this.lesson.pageIndex];
+    if (page && this.board) page.json = this.board.serialize();
+    const url = URL.createObjectURL(await lessonToFile(this.lesson));
+    downloadUrl(url, `${safeName(this.lesson.title)}.learnboard.json`);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
   updateThumb() {

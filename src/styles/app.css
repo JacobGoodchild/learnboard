@@ -1147,6 +1147,14 @@ button {
   text-overflow: ellipsis;
 }
 
+.status-pill.bad {
+  color: var(--danger);
+}
+
+.status-pill.bad .dot {
+  background: var(--danger);
+}
+
 .status-pill .dot {
   width: 8px;
   height: 8px;

@@ -1,5 +1,5 @@
 import { uid } from '../core/events';
-import { db, saveAsset } from './db';
+import { getAsset, saveAsset } from './db';
 import type { Lesson } from './lesson';
 
 /**
@@ -33,7 +33,7 @@ export function assetIdsIn(lesson: Lesson): string[] {
 export async function lessonToFile(lesson: Lesson): Promise<Blob> {
   const assets: Record<string, string> = {};
   for (const id of assetIdsIn(lesson)) {
-    const blob = await db.get<Blob>('assets', id);
+    const blob = await getAsset(id);
     if (blob) assets[id] = await blobToDataUrl(blob);
   }
   const file: LessonFile = { format: FORMAT, version: 1, lesson, assets };
