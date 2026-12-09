@@ -203,4 +203,12 @@ describe('demo tutor algebra', () => {
     expect(said(h3)).toMatch(/giving you the answer/);
     expect(h3.some((s) => 'action' in s && s.action.type === 'write_latex')).toBe(false);
   });
+  it('works out definite integrals, typed or spoken', async () => {
+    const brain = createDemoBrain();
+    const last = (steps: TutorStep[]) => steps.flatMap((s) => ('action' in s && s.action.type === 'write_latex' ? [s.action.latex] : [])).at(-1);
+    expect(last(await turn(brain, 'integrate 3x^2 from 0 to 2'))).toBe('= 8');
+    expect(last(await turn(brain, 'integrate x^2 - 4 between -2 and 2'))).toBe('= -\\frac{32}{3}');
+    expect(last(await turn(brain, '$\\int_{0}^{2} 3x^{2} \\, dx$'))).toBe('= 8');
+    expect(last(await turn(brain, 'integrate 1/x^2 from 1 to 2'))).toBe('= \\frac{1}{2}');
+  });
 });

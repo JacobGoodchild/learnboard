@@ -2,7 +2,7 @@ import { TOPICS, makeQuestion, topicFromText, topicLabel, type Question, type To
 import { findFormulas } from '../math/formulas';
 import { solveSimultaneous } from './simultaneous';
 import { expand, factorise, solveWithBrackets } from './algebra';
-import { cleanSolve, derivative, integralTex, parsePoly, parsePowers, plainFromTex, polyTex, solveEquation, steps, type Solution } from './polyCalc';
+import { antiderivative, cleanSolve, derivative, integralTex, parsePoly, parsePowers, plainFromTex, polyTex, solveEquation, steps, type Solution } from './polyCalc';
 import type { TutorBrain, TutorInput, TutorStep } from './types';
 
 /**
@@ -40,8 +40,80 @@ function* solving(sol: Solution, covered: string[], next?: string[], onBoard = f
 }
 
 /** "differentiate 3x^2 + 1" / "integrate x^3": work it out, term by term, on the board. */
+/** A limit like 2, -1, 1/2 or 0.5 as a fraction. */
+function readLimit(text: string): [number, number] | null {
+  const t = text.replace(/[{}\s]/g, '').replace(/[−–]/g, '-');
+  const f = /^\\frac(-?\d+)(\d+)$/.exec(t);
+  if (f) return [+f[1], +f[2]];
+  const m = /^(-?\d+)(?:\/(\d+)|\.(\d+))?$/.exec(t);
+  if (!m) return null;
+  if (m[3]) return [Number(m[1] + m[3]), 10 ** m[3].length];
+  return [+m[1], m[2] ? +m[2] : 1];
+}
+
+const gcdN = (a: number, b: number): number => (b ? gcdN(b, a % b) : Math.abs(a) || 1);
+const fracOf = (n: number, d: number): [number, number] => {
+  if (d < 0) [n, d] = [-n, -d];
+  const g = gcdN(n, d);
+  return [n / g, d / g];
+};
+const fracTexOf = ([n, d]: [number, number]) => (d === 1 ? String(n) : `${n < 0 ? '-' : ''}\\frac{${Math.abs(n)}}{${d}}`);
+
+/** F(x) at x = n/d, exactly. Only for whole-number powers. */
+function evalAt(F: ReturnType<typeof antiderivative>, [xn, xd]: [number, number]): [number, number] {
+  let n = 0;
+  let d = 1;
+  for (const t of F) {
+    const p = t.p;
+    const [pn, pd] = p >= 0 ? [xn ** p, xd ** p] : [xd ** -p, xn ** -p];
+    const tn = t.c.n * pn;
+    const td = t.c.d * pd;
+    [n, d] = fracOf(n * td + tn * d, d * td);
+  }
+  return [n, d];
+}
+
+/** "3x^2 from 0 to 2", "\int_{0}^{2} 3x^{2} \, dx": the integrand and its limits. */
+function definite(what: string): { body: string; a: [number, number]; b: [number, number]; aTex: string; bTex: string } | null {
+  let m = /\\int\s*_\s*(\{[^{}]*\}|-?\d+)\s*\^\s*(\{[^{}]*\}|-?\d+)(.*)$/.exec(what);
+  let body: string;
+  let lo: string;
+  let hi: string;
+  if (m) [lo, hi, body] = [m[1], m[2], m[3]];
+  else {
+    m = /^(.*?)\s+(?:from|between)\s+(\S+)\s+(?:to|and)\s+(\S+?)[.?!]?$/.exec(what);
+    if (!m) return null;
+    [body, lo, hi] = [m[1], m[2], m[3]];
+  }
+  const a = readLimit(lo);
+  const b = readLimit(hi);
+  if (!a || !b) return null;
+  return { body: body.replace(/\\[,;!]|\$/g, ' '), a, b, aTex: fracTexOf(a), bTex: fracTexOf(b) };
+}
+
 function* calculus(op: 'd' | 'i', what: string, covered: string[]): Generator<TutorStep, boolean> {
-  const f = parsePowers(what);
+  const lim = op === 'i' ? definite(what) : null;
+  if (lim) {
+    const g = parsePowers(lim.body);
+    // whole-number powers only, and never across x = 0 with a negative power
+    if (g && g.length && g.every((t) => Number.isInteger(t.p) && t.p !== -1) && (g.every((t) => t.p >= 0) || lim.a[0] * lim.b[0] > 0)) {
+      const tex = polyTex(g);
+      const F = antiderivative(g);
+      const top = evalAt(F, lim.b);
+      const bottom = evalAt(F, lim.a);
+      const ans = fracOf(top[0] * bottom[1] - bottom[0] * top[1], top[1] * bottom[1]);
+      covered.push(`worked out $\\int_{${lim.aTex}}^{${lim.bTex}} ${tex}\\,dx$`);
+      yield { say: 'Integrate as usual, but leave out the plus c. Then put in the top limit, and take away what you get with the bottom limit.' };
+      yield { action: { type: 'write_latex', latex: `\\int_{${lim.aTex}}^{${lim.bTex}} ${g.length > 1 ? `(${tex})` : tex}\\,dx` } };
+      yield { action: { type: 'write_latex', latex: `= \\left[${integralTex(g)}\\right]_{${lim.aTex}}^{${lim.bTex}}`, color: '#6b7a90' } };
+      yield { action: { type: 'write_latex', latex: `= ${fracTexOf(top)} - ${bottom[0] < 0 ? `(${fracTexOf(bottom)})` : fracTexOf(bottom)}`, color: '#6b7a90' } };
+      yield { action: { type: 'write_latex', latex: `= ${fracTexOf(ans)}`, color: '#2f9a5a' } };
+      yield { say: `So the answer is $${fracTexOf(ans)}$.${ans[0] < 0 ? ' It is negative because the curve is below the x axis there.' : ''}` };
+      yield { suggest: ['Give me an integration question', 'Show me the area under a curve'] };
+      return true;
+    }
+  }
+  const f = parsePowers(what.replace(/\\int|\\[,;!]/g, ' '));
   if (!f || !f.length) return false;
   const tex = polyTex(f);
   covered.push(`${op === 'd' ? 'differentiated' : 'integrated'} $${tex}$`);
@@ -253,7 +325,7 @@ async function* check(input: TutorInput, practice: Practice): AsyncGenerator<Tut
   const y1 = Math.max(...mine.map((m) => m.rect.y + m.rect.h));
   yield { action: { type: 'highlight', target: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, style: 'circle', color: '#2f9a5a' } };
   // typed maths and text on the board count as well as handwriting
-  const typed = mine.filter((m) => m.kind !== 'ink' && m.content).map((m) => m.content!);
+  const typed = mine.filter((m) => m.kind !== 'ink' && m.content).sort((a, b) => a.rect.y - b.rect.y).map((m) => m.content!);
   const read = [...(input.board.handwriting ?? []), ...typed];
   if (read.length) {
     const last = read[read.length - 1];
@@ -268,7 +340,7 @@ async function* check(input: TutorInput, practice: Practice): AsyncGenerator<Tut
     return;
   }
   yield {
-    say: 'Thanks, I can see your working. To let me read handwriting, select it and press To maths once (that downloads the handwriting reader), or just type your answer.',
+    say: "Thanks, I can see your working, but I can't read handwriting yet. Press Instant maths on the pen's toolbar: it downloads a small handwriting reader once, then your writing turns into typed maths that I can mark. Or just type or say your answer.",
   };
 }
 
@@ -502,6 +574,8 @@ export function createDemoBrain(): TutorBrain {
           yield { say: `Here's the graph of ${eq.replace(/\^2/g, ' squared')}.` };
           yield { action: { type: 'plot', expressions: [expr], points: true } };
         }
+      } else if (latex && /^\s*\\int/.test(latex) && (yield* calculus('i', latex, covered))) {
+        // a definite integral said or typed as maths: worked out above
       } else if (latex) {
         yield { say: "I've written that on the board for you." };
         yield { action: { type: 'write_latex', latex } };
