@@ -69,3 +69,33 @@ describe('demo tutor practice', () => {
     }
   });
 });
+
+describe('demo tutor with a question on the go', () => {
+  it('treats a new request as a request, not a wrong answer', async () => {
+    const brain = createDemoBrain();
+    await turn(brain, 'give me a fractions question');
+    const r = said(await turn(brain, 'plot y = 2x + 1'));
+    expect(r).not.toMatch(/Not quite/);
+    expect(said(await turn(brain, 'integrate 2x'))).not.toMatch(/Not quite|The answer is/);
+    expect(said(await turn(brain, 'x = 3'))).toMatch(/Not quite|couldn|fraction/i);
+  });
+  it('"next" gives another question', async () => {
+    const brain = createDemoBrain();
+    await turn(brain, 'give me an indices question');
+    const r = await turn(brain, 'next');
+    expect(r.some((s) => 'action' in s && s.action.type === 'write_latex')).toBe(true);
+  });
+});
+
+describe('demo tutor calculus', () => {
+  it('differentiates and integrates polynomials on the board', async () => {
+    const brain = createDemoBrain();
+    const d = await turn(brain, 'differentiate 3x^2 - 4x + 1');
+    const tex = (st: TutorStep[]) => st.flatMap((s) => ('action' in s && s.action.type === 'write_latex' ? [s.action.latex] : []));
+    expect(tex(d).at(-1)).toBe('\\frac{dy}{dx} = 6x - 4');
+    const i = await turn(brain, 'Integrate x^3 + 2');
+    expect(tex(i).at(-1)).toBe('= \\frac{1}{4}x^{4} + 2x + c');
+    // something it can't do still gets a sensible reply
+    expect(said(await turn(brain, 'integrate sin(x)'))).toMatch(/area|strip|integral/i);
+  });
+});

@@ -1,4 +1,5 @@
 import { TOPICS, makeQuestion, topicFromText, topicLabel, type Question, type TopicId } from './practice';
+import { antiderivative, derivative, parsePoly, polyTex, steps } from './polyCalc';
 import type { TutorBrain, TutorInput, TutorStep } from './types';
 
 /**
@@ -8,6 +9,30 @@ import type { TutorBrain, TutorInput, TutorStep } from './types';
  */
 
 const SUGGEST_START = ['Start the demo lesson', 'Give me a practice question', 'Show me the unit circle', 'Plot y = sin(2x)', 'What can you do?'];
+
+/** "differentiate 3x^2 + 1" / "integrate x^3": work it out, term by term, on the board. */
+function* calculus(op: 'd' | 'i', what: string): Generator<TutorStep, boolean> {
+  const f = parsePoly(what);
+  if (!f || !f.length) return false;
+  const tex = polyTex(f);
+  if (op === 'd') {
+    const out = polyTex(derivative(f));
+    yield { say: 'For each term, multiply by the power, then take one off the power. A number on its own disappears.' };
+    yield { action: { type: 'write_latex', latex: `y = ${tex}` } };
+    if (f.length > 1) for (const line of steps(f, 'd')) yield { action: { type: 'write_latex', latex: line, color: '#64748b' } };
+    yield { action: { type: 'write_latex', latex: `\\frac{dy}{dx} = ${out}`, color: '#2f9a5a' } };
+    yield { say: `So dy by dx is $${out}$.` };
+  } else {
+    const out = polyTex(antiderivative(f));
+    yield { say: 'For each term, add one to the power, then divide by the new power. Remember the plus c.' };
+    yield { action: { type: 'write_latex', latex: `\\int ${f.length > 1 ? `(${tex})` : tex}\\,dx` } };
+    if (f.length > 1) for (const line of steps(f, 'i')) yield { action: { type: 'write_latex', latex: line, color: '#64748b' } };
+    yield { action: { type: 'write_latex', latex: `= ${out} + c`, color: '#2f9a5a' } };
+    yield { say: `So the answer is $${out} + c$.` };
+  }
+  yield { suggest: [op === 'd' ? 'Give me a differentiation question' : 'Give me an integration question', 'Show me the area under a curve'] };
+  return true;
+}
 
 async function* lessonQuadratic(): AsyncGenerator<TutorStep> {
   yield { say: "Great, let's go. We'll solve a quadratic by completing the square, then look at its graph." };
@@ -261,16 +286,23 @@ export function createDemoBrain(): TutorBrain {
       const t = input.text.toLowerCase();
       const latex = /\$([^$]+)\$/.exec(input.text)?.[1];
       const eq = extractEquation(input.text);
-      const wantsQuestion = /question|practi[cs]e|try one|let me try|another|quiz|test me|different topic/.test(t);
+      const wantsQuestion = /question|practi[cs]e|try one|let me try|another|quiz|test me|different topic/.test(t) || (!!practice.current && /^(next|skip)\b/.test(t));
+      // a new request, not an answer, even while a practice question is on the go
+      const isRequest = /^(please |can you |could you |now )?(differentiate|integrate|show|explain|what|how|why|teach|tell|help|plot|graph|draw|sketch|find|solve|expand|factori[sz]e|simplify|give|let'?s)\b/.test(t);
       if (/^can you help me with /.test(t)) {
         // from "Ask the tutor" on something selected
         yield* helpWith(input, latex, practice);
         return;
       }
-      if (practice.current && !wantsQuestion && /\d|=/.test(t) && !/^(plot|graph|draw|sketch)\b/.test(t)) {
+      if (practice.current && !wantsQuestion && !isRequest && /\d|=/.test(t)) {
         // looks like an answer to the question on the go
         yield* drain(practice.mark(input.text, 'typed'));
         return;
+      }
+      const calc = /^(?:please |can you |could you |now )?(differentiate|integrate|find the derivative of|derivative of|find the integral of|integral of)\s+(.+)$/.exec(t);
+      if (calc) {
+        const ok = yield* calculus(/^(differentiate|find the derivative|derivative)/.test(calc[1]) ? 'd' : 'i', input.text.slice(input.text.length - calc[2].length));
+        if (ok) return;
       }
       if (/different topic|pick a topic|choose a topic|which topics|what topics|list of topics/.test(t)) {
         yield { say: 'Pick a topic, or ask for one in your own words.' };

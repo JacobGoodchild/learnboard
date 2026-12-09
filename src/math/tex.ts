@@ -35,10 +35,15 @@ export function splitMath(text: string): { type: 'text' | 'inline' | 'display'; 
 
 /** Render a message with $maths$ into safe HTML (text is escaped, light **bold** support). */
 export function richText(text: string): string {
-  return splitMath(text)
-    .map((p) => {
+  const parts = splitMath(text);
+  return parts
+    .map((p, i) => {
       if (p.type === 'text') {
-        return escapeHtml(p.value)
+        // display maths is a block already: no extra blank lines around it
+        let v = p.value;
+        if (parts[i - 1]?.type === 'display') v = v.replace(/^\s*\n/, '');
+        if (parts[i + 1]?.type === 'display') v = v.replace(/\n\s*$/, '');
+        return escapeHtml(v)
           .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
           .replace(/\n/g, '<br>');
       }
