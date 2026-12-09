@@ -1,4 +1,5 @@
 import { compile } from '../math/expr';
+import { derivative, polyTex, type Term } from './polyCalc';
 
 /**
  * Practice questions that need no AI: generated with nice numbers, with a hint, a worked
@@ -158,7 +159,7 @@ function checkNamed(answer: string, expected: Record<string, number>): Verdict {
 }
 
 /** Check an expression in x by comparing values at a few points. */
-function checkExpression(answer: string, expected: (x: number) => number): Verdict {
+function checkExpression(answer: string, expected: (x: number) => number, xs = [-1.7, -0.6, 0.4, 1.3, 2.9]): Verdict {
   let s = tidy(answer);
   // keep what follows the last "=", e.g. "dy/dx = 6x + 2"
   if (s.includes('=')) s = s.slice(s.lastIndexOf('=') + 1);
@@ -170,7 +171,6 @@ function checkExpression(answer: string, expected: (x: number) => number): Verdi
   } catch {
     return 'unclear';
   }
-  const xs = [-1.7, -0.6, 0.4, 1.3, 2.9];
   const ok = xs.every((x) => close(f(x), expected(x)));
   return ok ? 'right' : 'wrong';
 }
@@ -313,6 +313,37 @@ const MAKERS: Record<TopicId, (rnd: Rnd) => Question> = {
   },
 
   differentiate(rnd) {
+    // sometimes with a 1/x or root x term, as A-level questions often have
+    const roll = rnd();
+    if (roll < 0.4) {
+      const root = roll < 0.18;
+      const n1 = int(rnd, 2, 3);
+      const a1 = nonZero(rnd, -4, 5);
+      const k = root ? 0.5 : int(rnd, 1, 2);
+      const b = root ? 2 * nonZero(rnd, -4, 4) : nonZero(rnd, -6, 8);
+      const head = poly([[a1, n1]]);
+      const tail = root
+        ? `${b < 0 ? ' - ' : ' + '}${Math.abs(b)}\\sqrt{x}`
+        : `${b < 0 ? ' - ' : ' + '}\\frac{${Math.abs(b)}}{${k === 1 ? 'x' : `x^{${k}}`}}`;
+      const T: Term[] = [{ c: { n: a1, d: 1 }, p: n1 }, { c: { n: b, d: 1 }, p: root ? 0.5 : -k }];
+      const powers = polyTex(T);
+      const d = polyTex(derivative(T));
+      const dfn = root
+        ? (x: number) => a1 * n1 * x ** (n1 - 1) + b / (2 * Math.sqrt(x))
+        : (x: number) => a1 * n1 * x ** (n1 - 1) - b * k * x ** (-k - 1);
+      return {
+        topic: 'differentiate',
+        say: 'Differentiate this with respect to x.',
+        latex: `y = ${head}${tail} \\qquad \\frac{dy}{dx} = \\;?`,
+        hint: root
+          ? 'Write root x as x to the power of a half first. Then multiply by the power and take one off the power.'
+          : 'Write the fraction as a negative power of x first, like x to the minus one. Then multiply by the power and take one off the power.',
+        solution: [`y = ${head}${tail}`, `y = ${powers}`, `\\frac{dy}{dx} = ${d}`],
+        answerSaid: `$\\frac{dy}{dx} = ${d}$`,
+        // root x needs x > 0
+        check: (a) => checkExpression(a, dfn, root ? [0.3, 0.8, 1.3, 2.2, 3.7] : undefined),
+      };
+    }
     const n1 = int(rnd, 2, 4);
     const a1 = nonZero(rnd, -5, 6);
     const a2 = nonZero(rnd, -7, 7);

@@ -54,7 +54,7 @@ describe('practice questions', () => {
     expect(q.check(`${r2} and ${r1}`)).toBe('right');
 
     const d = makeQuestion('differentiate', rnd);
-    const right = d.solution[1].split('=')[1];
+    const right = d.solution.at(-1)!.split('=')[1];
     expect(d.check(`dy/dx = ${right}`)).toBe('right');
     expect(d.check(`${right} + 1`)).toBe('wrong');
 
@@ -91,6 +91,27 @@ describe('practice questions', () => {
         expect(f.check(`$${sign}${w}\\frac{${r}}{${m[2]}}$`)).toBe('right');
         expect(f.check(`${sign}${w}${r}/${m[2]}`)).toBe('wrong');
       }
+    }
+  });
+
+  it('marks differentiation with 1/x and root x terms', () => {
+    let seen = 0;
+    for (let seed = 1; seed < 80; seed++) {
+      let x = seed;
+      const q = makeQuestion('differentiate', () => ((x = (x * 16807) % 2147483647) / 2147483647));
+      if (q.solution.length !== 3) continue;
+      seen++;
+      expect(q.check(q.answerSaid), q.latex).toBe('right');
+      expect(q.check('dy/dx = 1'), q.latex).toBe('wrong');
+    }
+    expect(seen).toBeGreaterThan(10);
+    // typed the way students type
+    const typed = (latex: string) => latex.replace(/\\frac\{dy\}\{dx\} = /, '').replace(/\^\{([^{}]*)\}/g, '^($1)').replace(/\\frac\{(\d+)\}\{(\d+)\}/g, '($1/$2)');
+    for (let seed = 1; seed < 80; seed++) {
+      let x = seed;
+      const q = makeQuestion('differentiate', () => ((x = (x * 16807) % 2147483647) / 2147483647));
+      if (q.solution.length !== 3) continue;
+      expect(q.check(typed(q.solution[2])), typed(q.solution[2])).toBe('right');
     }
   });
 
