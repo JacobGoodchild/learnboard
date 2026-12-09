@@ -137,7 +137,7 @@ export function takePhoto(): Promise<File | null> {
       style: 'width:100%;max-height:60vh;border-radius:10px;background:#111;display:block;object-fit:contain',
     }) as HTMLVideoElement;
     video.muted = true;
-    const status = h('span', { class: 'hint' }, 'Starting the camera…');
+    const status = h('span', { class: 'hint keep' }, 'Starting the camera…');
     const snap = h('button', { class: 'btn primary', disabled: true, onclick: () => capture() }, 'Take photo') as HTMLButtonElement;
     const flip = h('button', { class: 'btn', style: 'display:none', onclick: () => void start(facing === 'environment' ? 'user' : 'environment') }, 'Switch camera');
 

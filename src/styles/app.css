@@ -1946,7 +1946,23 @@ input[type='range'] {
     font-size: 14.5px;
     padding: 6px 10px;
   }
-  .dialog-foot .hint {
+  .dialog-foot .hint:not(.keep) {
     display: none;
+  }
+  .dialog-foot:has(.hint.keep) {
+    flex-wrap: wrap;
+  }
+  .dialog-foot .hint.keep {
+    flex-basis: 100%;
+  }
+  .tile .cam-btn {
+    width: 22px;
+    height: 22px;
+    top: 4px;
+    right: 4px;
+  }
+  .tile .cam-btn svg {
+    width: 13px;
+    height: 13px;
   }
 }
