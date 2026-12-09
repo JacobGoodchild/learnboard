@@ -475,6 +475,16 @@ button {
   scrollbar-width: none;
 }
 
+.optbar.more-right {
+  mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+}
+.optbar.more-left {
+  mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent);
+}
+.optbar.more-left.more-right {
+  mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent);
+}
+
 .optbar:empty {
   display: none;
 }

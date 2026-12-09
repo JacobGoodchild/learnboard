@@ -335,11 +335,23 @@ export function buildOptionsBar(board: Board, actions: RailActions) {
       );
     }
   };
-  board.on('tool', render);
-  board.on('style', render);
-  board.on('selection', render);
-  render();
-  return { el: bar, render };
+  // too wide for the screen (phones): fade the edge that has more, so it's clear you can swipe it
+  const edges = () => {
+    const more = bar.scrollWidth - bar.clientWidth;
+    bar.classList.toggle('more-right', more > 4 && bar.scrollLeft < more - 4);
+    bar.classList.toggle('more-left', more > 4 && bar.scrollLeft > 4);
+  };
+  const draw = () => {
+    render();
+    requestAnimationFrame(edges);
+  };
+  bar.addEventListener('scroll', edges, { passive: true });
+  window.addEventListener('resize', edges);
+  board.on('tool', draw);
+  board.on('style', draw);
+  board.on('selection', draw);
+  draw();
+  return { el: bar, render: draw };
 }
 
 export { PenLine };
