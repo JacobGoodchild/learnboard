@@ -54,7 +54,7 @@ describe('demo tutor practice', () => {
       const steps = await turn(brain, `Can you help me with $${tex}$?`);
       expect(said(steps)).toContain(tex);
       const chips = steps.flatMap((s) => ('suggest' in s ? s.suggest : []));
-      expect(chips[0], tex).toContain(word);
+      expect(chips.join(' | '), tex).toContain(word);
     }
   });
 
@@ -170,7 +170,12 @@ describe('demo tutor: Ask tutor about a selected equation', () => {
   it('offers to differentiate a selected expression', async () => {
     const r = await run(createDemoBrain(), ask('3x^{2} - 4x'));
     const chips = r.flatMap((s) => ('suggest' in s ? s.suggest : []));
-    expect(chips).toEqual(['Differentiate 3x^2 - 4x', 'Integrate 3x^2 - 4x', 'Plot y = 3x^2 - 4x']);
+    expect(chips).toEqual(['Factorise 3x^2 - 4x', 'Differentiate 3x^2 - 4x', 'Integrate 3x^2 - 4x', 'Plot y = 3x^2 - 4x']);
+  });
+  it('offers to expand selected brackets', async () => {
+    const r = await run(createDemoBrain(), ask('(x + 3)(x - 2)'));
+    const chips = r.flatMap((s) => ('suggest' in s ? s.suggest : []));
+    expect(chips[0]).toBe('Expand (x + 3)(x - 2)');
   });
 });
 

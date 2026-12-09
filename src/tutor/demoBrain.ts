@@ -286,7 +286,15 @@ async function* helpWith(input: TutorInput, latex: string | undefined, practice:
     if (f && f.some((t) => t.p > 0)) {
       const p = polyTex(f).replace(/\{|\}/g, '');
       yield { say: 'What would you like to do with it?' };
-      yield { suggest: [`Differentiate ${p}`, `Integrate ${p}`, `Plot y = ${p}`] };
+      const canFactor = !!factorise(p);
+      yield { suggest: [...(canFactor ? [`Factorise ${p}`] : []), `Differentiate ${p}`, `Integrate ${p}`, `Plot y = ${p}`] };
+      return;
+    }
+    // brackets to multiply out, like (x + 3)(x - 2)
+    const ex = !plain.includes('=') ? expand(plain.replace(/²/g, '^2').replace(/³/g, '^3')) : null;
+    if (ex) {
+      yield { say: 'Shall we multiply it out?' };
+      yield { suggest: [`Expand ${plain}`, ...(topic ? [`Practise ${topicLabel(topic)}`] : [])] };
       return;
     }
     yield {
