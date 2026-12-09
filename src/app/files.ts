@@ -110,3 +110,81 @@ export function downloadUrl(url: string, filename: string) {
 export function safeName(s: string) {
   return (s || 'lesson').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'lesson';
 }
+
+export const canUseCamera = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
+
+/**
+ * Take a photo with the camera, e.g. of working on paper. Prefers the camera on the back of a
+ * tablet or phone. The picture stays on this device like any other image on the board.
+ */
+export function takePhoto(): Promise<File | null> {
+  return new Promise((resolve) => {
+    let result: File | null = null;
+    let stream: MediaStream | null = null;
+    let facing: 'environment' | 'user' = 'environment';
+    const stop = () => stream?.getTracks().forEach((t) => t.stop());
+    const d = dialog('Take a photo', {
+      wide: true,
+      onClose: () => {
+        stop();
+        resolve(result);
+      },
+    });
+    const video = h('video', {
+      autoplay: true,
+      muted: true,
+      playsinline: true,
+      style: 'width:100%;max-height:60vh;border-radius:10px;background:#111;display:block;object-fit:contain',
+    }) as HTMLVideoElement;
+    video.muted = true;
+    const status = h('span', { class: 'hint' }, 'Starting the camera…');
+    const snap = h('button', { class: 'btn primary', disabled: true, onclick: () => capture() }, 'Take photo') as HTMLButtonElement;
+    const flip = h('button', { class: 'btn', style: 'display:none', onclick: () => void start(facing === 'environment' ? 'user' : 'environment') }, 'Switch camera');
+
+    const start = async (want: typeof facing) => {
+      stop();
+      snap.disabled = true;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: want, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      } catch (e) {
+        const name = (e as DOMException).name;
+        status.textContent =
+          name === 'NotAllowedError'
+            ? 'The camera is blocked. Allow it in the address bar, then try again.'
+            : name === 'NotFoundError'
+              ? 'No camera was found.'
+              : "The camera couldn't be started. Another app might be using it.";
+        return;
+      }
+      facing = want;
+      video.srcObject = stream;
+      status.textContent = 'Hold the page flat and fill the frame.';
+      snap.disabled = false;
+      const cams = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((x) => x.kind === 'videoinput');
+      flip.style.display = cams.length > 1 ? '' : 'none';
+    };
+
+    const capture = () => {
+      const w = video.videoWidth;
+      const hh = video.videoHeight;
+      if (!w || !hh) return;
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = hh;
+      c.getContext('2d')!.drawImage(video, 0, 0, w, hh);
+      c.toBlob(
+        (blob) => {
+          if (!blob) return toast("Couldn't take the photo. Try again.");
+          result = new File([blob], `photo-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.jpg`, { type: 'image/jpeg' });
+          d.close();
+        },
+        'image/jpeg',
+        0.88,
+      );
+    };
+
+    d.body.append(video);
+    d.foot.append(status, flip, h('button', { class: 'btn', onclick: () => d.close() }, 'Cancel'), snap);
+    void start(facing);
+  });
+}

@@ -19,7 +19,7 @@ Live site: https://jacobgoodchild.github.io/learnboard/
 - Pan and zoom (trackpad, wheel, pinch), fit to content
 - Plain, squared, dotted and graph paper; light or dark paper
 - Multiple pages with thumbnails
-- Insert images and PDFs (choose which pages); export the board as PNG, or the lesson as PDF notes
+- Insert images and PDFs (choose which pages), or take a photo of written work with the camera; export the board as PNG, or the lesson as PDF notes
   (board pages followed by the conversation with typeset maths)
 - See-through protractor and ruler (in the animations gallery) to measure on the board
 - Laser pointer; autosave to the browser (if the browser blocks storage, as some private modes do,

@@ -156,7 +156,7 @@ export function buildToolRail(board: Board, actions: RailActions) {
     h('div', { class: 'sep' }),
     action('Maths (LaTeX)', Sigma, actions.openMath, 'M'),
     action('Plot a graph', ChartSpline, () => actions.openGraph(), 'G'),
-    action('Insert image or PDF', ImagePlus, actions.insertFile),
+    action('Insert image, PDF or photo', ImagePlus, actions.insertFile),
     action('Animations & tools', Atom, actions.openAnimations),
     h('div', { class: 'sep' }),
     toolBtn({ id: 'laser', label: 'Laser pointer', key: 'K', icon: Zap }),

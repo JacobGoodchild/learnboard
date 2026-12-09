@@ -29,6 +29,8 @@ import {
   VolumeX,
   LocateFixed,
   LocateOff,
+  Camera,
+  FileUp,
 } from 'lucide';
 import { AnimationHost } from '../animations/host';
 import { getAnimation } from '../animations/library';
@@ -50,7 +52,7 @@ import { openMathEditor } from '../ui/mathEditor';
 import { confirmDialog, dialog, menu, popover, toast } from '../ui/overlays';
 import { TOOL_KEYS, buildOptionsBar, buildToolRail } from '../ui/tools';
 import { Listener, Speaker } from '../voice/speech';
-import { choosePdfPages, downloadUrl, pickFile, renderPdf, safeName, storeBlob } from './files';
+import { canUseCamera, choosePdfPages, downloadUrl, pickFile, renderPdf, safeName, storeBlob, takePhoto } from './files';
 import { TutorController } from './tutorController';
 import { openSettings } from './settingsDialog';
 import { isFirstVisit, showWelcome } from './welcome';
@@ -245,7 +247,7 @@ export class Room {
     const actions = {
       openMath: () => openMathEditor(this.board),
       openGraph: (initial?: string) => openGraphEditor(this.board, undefined, initial),
-      insertFile: () => this.insertFile(),
+      insertFile: () => this.insertMenu(),
       openAnimations: () => this.anims.openGallery((def) => this.insertAnimation(def.id)),
       convertInk: () => convertInkToMath(this.board),
     };
@@ -535,6 +537,21 @@ export class Room {
     if (!obj) return;
     if (!getAnimation(id)?.tool) this.board.findFreeSpot(obj);
     this.board.add(obj, { select: true });
+  }
+
+  /** The insert button: straight to the file picker, or a choice when there's a camera too. */
+  insertMenu() {
+    const anchor = this.root.querySelector<HTMLElement>('.toolrail [aria-label^="Insert image"]');
+    if (!canUseCamera() || !anchor) return void this.insertFile();
+    popover(anchor, menu([
+      { label: 'Image or PDF from a file', icon: FileUp, run: () => void this.insertFile() },
+      { label: 'Take a photo (e.g. of written work)', icon: Camera, run: () => void this.insertPhoto() },
+    ]), 'right');
+  }
+
+  async insertPhoto() {
+    const photo = await takePhoto();
+    if (photo) await this.insertFile(photo);
   }
 
   async insertFile(file?: File | null, at?: Point) {
