@@ -34,9 +34,9 @@ import {
 } from 'lucide';
 import { AnimationHost } from '../animations/host';
 import { getAnimation } from '../animations/library';
-import { Board, type Tool } from '../board/board';
+import { Board, SHAPE_TOOLS, type Tool } from '../board/board';
 import { MathObject, GraphObject, InkStroke, EmbedObject } from '../board/objects';
-import type { Background } from '../board/paper';
+import { inkColorFor, type Background } from '../board/paper';
 import { debounce, uid } from '../core/events';
 import { resolvedPaper, resolvedTheme, settings } from '../core/settings';
 import { hydrateAssets } from '../lesson/db';
@@ -62,6 +62,7 @@ import { brainManager } from '../tutor/llm/manager';
 import { convertInkToMath, readStudentWriting } from '../handwriting/convert';
 import { setupAutoMath } from '../handwriting/autoMath';
 import { mathsInSpeech, writeCommand } from '../voice/spokenMaths';
+import { voiceCommand, type VoiceCommand } from '../voice/commands';
 import { WhisperEngine } from '../voice/whisper';
 
 export class Room {
@@ -71,6 +72,7 @@ export class Room {
   anims!: AnimationHost;
   speaker = new Speaker();
   listener = new Listener();
+  private autoMath!: ReturnType<typeof setupAutoMath>;
   tiles = new Tiles();
   captions = new Captions();
   chat = new ChatPanel();
@@ -259,7 +261,7 @@ export class Room {
     );
 
     // Board overlays
-    const autoMath = setupAutoMath(this.board);
+    const autoMath = (this.autoMath = setupAutoMath(this.board));
     const actions = {
       openMath: () => openMathEditor(this.board),
       openGraph: (initial?: string) => openGraphEditor(this.board, undefined, initial),
@@ -830,6 +832,13 @@ export class Room {
     });
     l.on('final', (text) => {
       if (settings.get('handsFree') && this.speaker.speaking) return;
+      // "undo", "new page", "red pen": done straight away, no need for the trackpad
+      const cmd = voiceCommand(text);
+      if (cmd) {
+        this.captions.show('user', text);
+        void this.runVoiceCommand(cmd);
+        return;
+      }
       // "write x squared plus one": straight onto the board as the student's own maths
       const write = writeCommand(text);
       if (write) {
@@ -843,6 +852,42 @@ export class Room {
       this.tutor.ask(said);
     });
     l.on('error', (msg) => toast(msg, { ms: 6000 }));
+  }
+
+  private async runVoiceCommand(c: VoiceCommand) {
+    const b = this.board;
+    const done = (msg: string) => toast(msg, { ms: 2200 });
+    switch (c.do) {
+      case 'undo': await b.undo(); return done('Undone');
+      case 'redo': await b.redo(); return done('Redone');
+      case 'newPage': await this.addPage(); return done('New page');
+      case 'nextPage':
+        if (this.lesson.pageIndex >= this.lesson.pages.length - 1) return done("You're on the last page. Say new page for another.");
+        return this.gotoPage(this.lesson.pageIndex + 1);
+      case 'prevPage':
+        if (this.lesson.pageIndex === 0) return done("You're on the first page");
+        return this.gotoPage(this.lesson.pageIndex - 1);
+      case 'zoomIn': return b.zoomBy(1.25);
+      case 'zoomOut': return b.zoomBy(1 / 1.25);
+      case 'fit': return b.fitToContent();
+      case 'removeLast': {
+        const mine = b.canvas.getObjects().filter((o) => (o as any).author === 'user');
+        const last = mine[mine.length - 1];
+        if (!last) return done("There's nothing of yours on this page to remove");
+        b.canvas.remove(last);
+        b.canvas.requestRenderAll();
+        b.commit();
+        return toast('Removed', { ms: 4000, action: { label: 'Undo', run: () => void b.undo() } });
+      }
+      case 'instantOn': await this.autoMath.enable(); b.setStyle({}); return;
+      case 'instantOff': this.autoMath.disable(); b.setStyle({}); return done('Instant maths is off');
+      case 'mathsEditor': return openMathEditor(b);
+      case 'tool': b.setTool(c.tool); return done(`${c.tool[0].toUpperCase()}${c.tool.slice(1)}`);
+      case 'colour':
+        b.setStyle({ color: c.colour === 'ink' ? inkColorFor(b.paper) : c.colour });
+        if (b.tool !== 'pen' && !SHAPE_TOOLS.includes(b.tool)) b.setTool('pen');
+        return done(`${c.label[0].toUpperCase()}${c.label.slice(1)} pen`);
+    }
   }
 
   /** Maths the student said ("write …"), placed on the board in their pen colour. */

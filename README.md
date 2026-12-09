@@ -31,8 +31,14 @@ Live site: https://jacobgoodchild.github.io/learnboard/
 **Maths**
 - Type LaTeX with a live preview and quick-insert buttons; it lands on the board as a sharp,
   movable object (double-click to edit, or copy its LaTeX); pasting LaTeX opens it in the editor
-- Handwriting to maths: write it with the pen, select it, press **To maths**. Uses the
-  Pix2Text-MFR model (MIT), downloaded once (~120 MB, after asking) and run on your device
+- **Instant maths**: switch it on in the pen's toolbar, then write and pause: your handwriting turns
+  into typed maths in the same place, size and colour (one tap undoes it). Notes in words and circles
+  round work are left alone. Or select some writing and press **To maths**. Both use the Pix2Text-MFR
+  model (MIT), downloaded once (~120 MB, after asking) and run on your device
+- **Say it**: speak maths and it's written properly, e.g. "x squared minus thirteen x plus forty
+  equals zero" becomes $x^2 - 13x + 40 = 0$. Works when talking to the tutor, with "write …" to put it
+  straight on the board, and with the **Say it** button in the maths editor. Fractions ("over",
+  "all over"), powers, roots, brackets, sin/cos/tan, dy/dx and integrals are understood
 - Graph plotter for one or more functions (`y = …`, `x = c`), with a colour key; point at a curve
   (select or hand tool) to read off its coordinates, or tick **Mark key points** to label where curves
   cross the axes, their turning points and where they meet
@@ -48,6 +54,8 @@ Live site: https://jacobgoodchild.github.io/learnboard/
 - Optional camera on your own tile (shown only on your screen, never sent anywhere)
 - Push-to-talk (hold the button or the **Q** key) or hands-free speech recognition, using either the
   browser's built-in recognition or a private on-device option (Whisper base.en, ~80 MB, after asking)
+- Voice commands, so you can keep your hands off the trackpad: "undo", "rub that out", "new page",
+  "next page", "zoom in", "red pen", "eraser", "turn on instant maths"
 - The tutor speaks with your browser's voices (picker and speed in Settings)
 - Lesson timer, lesson history, templates, end-of-lesson summary
 

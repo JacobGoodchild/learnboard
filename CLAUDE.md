@@ -85,6 +85,12 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
 - 05:30 Demo tutor: equations with brackets / x/2, honest "can't do that" replies, shape formulas, fixed (x+1)^10 wrong answer, fuzz test.
 - 08:35 FINISHED. Worker was down ~05:30-08:35. All learnboard wake-ups fired; none left. CI green.
 
+- 11:30 (day session, user asked for 1 hour): voice to maths (src/voice/spokenMaths.ts: speechToLatex,
+  mathsInSpeech, writeCommand), voice board commands (src/voice/commands.ts), Instant maths
+  (src/handwriting/autoMath.ts, setting autoMath, toggle in pen bar, skips words/circles/annotations),
+  Say it in maths editor, hints escalate to steps, definite integrals, Ollama guide (src/app/ollamaGuide.ts),
+  default Ollama model qwen3:4b. Backup wake-up trig_01QdEa7FRDgefY9GF7Bzer2y (11:48Z).
+
 ## Next
 - (idea) equationFacts could also use solveWithBrackets so the AI gets exact answers for bracket equations.
 
