@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDemoBrain } from './demoBrain';
-import { assignments } from './practice';
+import { TOPICS, assignments, topicLabel } from './practice';
 import type { TutorInput, TutorStep } from './types';
 
 const input = (text: string): TutorInput => ({
@@ -39,5 +39,16 @@ describe('demo tutor practice', () => {
 
     const summary = await brain.summarise!([{ role: 'user', text: 'hi' }]);
     expect(summary).toContain('2 questions on solving quadratics; 1 answered correctly, 1 of them first time.');
+  });
+
+  it('offers every topic, and each choice sets a question on it', async () => {
+    const brain = createDemoBrain();
+    const chips = (await turn(brain, 'A different topic')).flatMap((s) => ('suggest' in s ? s.suggest : []));
+    expect(chips.length).toBe(TOPICS.length);
+    for (const [i, chip] of chips.entries()) {
+      await turn(brain, chip);
+      const summary = await brain.summarise!([]);
+      expect(summary, chip).toContain(topicLabel(TOPICS[i].id));
+    }
   });
 });

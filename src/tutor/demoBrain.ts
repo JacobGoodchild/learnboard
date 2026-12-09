@@ -1,4 +1,4 @@
-import { TOPICS, makeQuestion, topicFromText, type Question, type TopicId } from './practice';
+import { TOPICS, makeQuestion, topicFromText, topicLabel, type Question, type TopicId } from './practice';
 import type { TutorBrain, TutorInput, TutorStep } from './types';
 
 /**
@@ -80,7 +80,7 @@ class Practice {
     this.current = q;
     this.lastTopic = q.topic;
     this.stats.asked++;
-    this.stats.topics.add(TOPICS.find((t) => t.id === q.topic)!.name.toLowerCase());
+    this.stats.topics.add(topicLabel(q.topic));
     this.tries = 0;
     yield { say: q.say };
     yield { action: { type: 'write_latex', latex: q.latex, id: 'q', color: '#2f6fd6' } };
@@ -226,7 +226,10 @@ export function createDemoBrain(): TutorBrain {
         yield* drain(practice.mark(input.text, 'typed'));
         return;
       }
-      if (wantsQuestion) yield* practice.ask(/different topic/.test(t) ? '' : t);
+      if (/different topic|pick a topic|choose a topic|which topics|what topics|list of topics/.test(t)) {
+        yield { say: 'Pick a topic, or ask for one in your own words.' };
+        yield { suggest: TOPICS.map((x) => `Practise ${topicLabel(x.id)}`) };
+      } else if (wantsQuestion) yield* practice.ask(t);
       else if (/hint|stuck|help me/.test(t) && practice.current) yield* practice.hint();
       else if (/answer|solution|give up|working|show me how/.test(t) && (practice.current || practice.lastSolution)) yield* practice.showWorking();
       else if (/^(start|begin|go|yes|ok|okay|sure)\b|demo lesson|let'?s (go|start)/.test(t)) yield* lessonQuadratic();

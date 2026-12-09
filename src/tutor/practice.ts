@@ -49,6 +49,12 @@ export const TOPICS: { id: TopicId; name: string; words: RegExp }[] = [
   { id: 'linear', name: 'Linear equations', words: /linear|one unknown|solve for x|equation\b/ },
 ];
 
+/** A topic's name for use mid-sentence: "solving quadratics", "motion (SUVAT)". */
+export function topicLabel(id: TopicId): string {
+  const n = TOPICS.find((t) => t.id === id)!.name;
+  return n[0].toLowerCase() + n.slice(1);
+}
+
 export function topicFromText(text: string): TopicId | null {
   const t = text.toLowerCase();
   return TOPICS.find((x) => x.words.test(t))?.id ?? null;
