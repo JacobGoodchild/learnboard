@@ -107,3 +107,12 @@ describe('demo tutor small talk', () => {
     expect(said(await turn(brain, 'ok bye'))).toMatch(/End lesson/);
   });
 });
+
+describe('demo tutor formula lookup', () => {
+  it('writes a formula from the formula sheet', async () => {
+    const brain = createDemoBrain();
+    const r = await turn(brain, "What's the cosine rule?");
+    expect(r.some((s) => 'action' in s && s.action.type === 'write_latex' && s.action.latex.includes('\\cos A'))).toBe(true);
+    expect(said(await turn(brain, 'what is pythagoras'))).toMatch(/Pythagoras' theorem/);
+  });
+});

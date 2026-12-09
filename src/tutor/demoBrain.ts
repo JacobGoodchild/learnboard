@@ -1,4 +1,5 @@
 import { TOPICS, makeQuestion, topicFromText, topicLabel, type Question, type TopicId } from './practice';
+import { findFormulas } from '../math/formulas';
 import { antiderivative, derivative, parsePoly, polyTex, steps } from './polyCalc';
 import type { TutorBrain, TutorInput, TutorStep } from './types';
 
@@ -307,6 +308,15 @@ export function createDemoBrain(): TutorBrain {
       if (/\b(bye|goodbye|see you|that'?s all|finished for today)\b/.test(t)) {
         yield { say: 'Great work today. Press End lesson when you’re ready, and I’ll write you a summary.' };
         return;
+      }
+      if (/formula|rule\b|theorem|identity|\blaws?\b|^what('?s| is| are)\b|remind me/.test(t)) {
+        const found = findFormulas(t);
+        if (found.length) {
+          yield { say: found.length === 1 ? `Here's ${found[0].label === 'Pythagoras' ? "Pythagoras' theorem" : 'the ' + found[0].label.toLowerCase()}. It's on the formula sheet too, in the maths editor.` : `Here they are. They're on the formula sheet too, in the maths editor.` };
+          for (const f of found) yield { action: { type: 'write_latex', latex: f.latex } };
+          yield { suggest: ['Give me a practice question', 'What can you do?'] };
+          return;
+        }
       }
       if (/different topic|pick a topic|choose a topic|which topics|what topics|list of topics/.test(t)) {
         yield { say: 'Pick a topic, or ask for one in your own words.' };

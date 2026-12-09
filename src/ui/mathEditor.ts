@@ -7,48 +7,8 @@ import { dialog, toast } from './overlays';
 import { PEN_COLORS } from './tools';
 
 /** Quick-insert templates. "|" marks where the cursor goes. */
-/** A short A-level formula sheet: [group, [label, latex][]]. */
-export const FORMULAS: [string, [string, string][]][] = [
-  ['Algebra', [
-    ['Quadratic formula', 'x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}'],
-    ['Discriminant', '\\Delta = b^2 - 4ac'],
-    ['Completing the square', 'x^2 + bx + c = \\left(x + \\frac{b}{2}\\right)^2 - \\frac{b^2}{4} + c'],
-    ['Laws of logs', '\\log_a xy = \\log_a x + \\log_a y'],
-    ['Arithmetic series', 'S_n = \\frac{n}{2}\\left(2a + (n-1)d\\right)'],
-    ['Geometric series', 'S_n = \\frac{a(1 - r^n)}{1 - r}'],
-    ['Sum to infinity', 'S_\\infty = \\frac{a}{1 - r},\\ |r| < 1'],
-    ['Binomial expansion', '(a+b)^n = \\sum_{r=0}^{n} \\binom{n}{r} a^{n-r} b^r'],
-  ]],
-  ['Trigonometry', [
-    ['Pythagorean identity', '\\sin^2\\theta + \\cos^2\\theta = 1'],
-    ['Tan', '\\tan\\theta = \\frac{\\sin\\theta}{\\cos\\theta}'],
-    ['Sine rule', '\\frac{a}{\\sin A} = \\frac{b}{\\sin B} = \\frac{c}{\\sin C}'],
-    ['Cosine rule', 'a^2 = b^2 + c^2 - 2bc\\cos A'],
-    ['Area of a triangle', '\\text{Area} = \\tfrac{1}{2}ab\\sin C'],
-    ['Double angle (sin)', '\\sin 2A = 2\\sin A\\cos A'],
-    ['Double angle (cos)', '\\cos 2A = \\cos^2 A - \\sin^2 A'],
-    ['Compound angle', '\\sin(A \\pm B) = \\sin A\\cos B \\pm \\cos A\\sin B'],
-    ['Arc length and sector', 's = r\\theta,\\quad A = \\tfrac{1}{2}r^2\\theta'],
-  ]],
-  ['Calculus', [
-    ['Power rule', '\\frac{d}{dx}x^n = nx^{n-1}'],
-    ['Chain rule', '\\frac{dy}{dx} = \\frac{dy}{du}\\cdot\\frac{du}{dx}'],
-    ['Product rule', '\\frac{d}{dx}(uv) = u\\frac{dv}{dx} + v\\frac{du}{dx}'],
-    ['Quotient rule', '\\frac{d}{dx}\\left(\\frac{u}{v}\\right) = \\frac{v\\frac{du}{dx} - u\\frac{dv}{dx}}{v^2}'],
-    ['Integrating powers', '\\int x^n\\,dx = \\frac{x^{n+1}}{n+1} + c'],
-    ['Integration by parts', '\\int u\\frac{dv}{dx}\\,dx = uv - \\int v\\frac{du}{dx}\\,dx'],
-    ['First principles', "f'(x) = \\lim_{h \\to 0} \\frac{f(x+h) - f(x)}{h}"],
-  ]],
-  ['Mechanics & stats', [
-    ['suvat', 'v = u + at'],
-    ['suvat', 's = ut + \\tfrac{1}{2}at^2'],
-    ['suvat', 'v^2 = u^2 + 2as'],
-    ['suvat', 's = \\tfrac{1}{2}(u + v)t'],
-    ["Newton's second law", 'F = ma'],
-    ['Binomial probability', 'P(X = r) = \\binom{n}{r} p^r (1-p)^{n-r}'],
-    ['Standardising', 'Z = \\frac{X - \\mu}{\\sigma}'],
-  ]],
-];
+export { FORMULAS } from '../math/formulas';
+import { FORMULAS } from '../math/formulas';
 
 export const QUICK: Record<string, [string, string][]> = {
   Basics: [
