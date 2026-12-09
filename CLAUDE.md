@@ -5,7 +5,7 @@ Brief: online tutoring room (big whiteboard, instant LaTeX, voice, call layout, 
 Work on `main`, push little and often. On restart: read this file, `git log`, `git status`, never redo committed work.
 
 ## Wake-ups (send_later scheduled tasks)
-- Rolling: trig_01A1gpELdTxnLrySZcu5eA6N (04:56Z) — push back after commits (delete + recreate).
+- Rolling: trig_01PWwepy2rRLJdbEkYFiK4c6 (05:22Z) — push back after commits (delete + recreate).
 - Backups: trig_01QPuzakLQeyYjCpdWKGXT41 (23:00Z), trig_01LExJexLjtNexvbME5JzbWt (00:30Z),
   trig_01QkQfuTrtnEg9xPyDqf9uwg (02:00Z), trig_01VJPfwKuqtr4jhfb2N9f4Hc (03:30Z),
   trig_01P6AdL5BQgiiXcfyZqTiSgL (05:00Z), trig_015JkaigXaZSY1QHDw1KUw1n (06:30Z).
@@ -63,6 +63,9 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
 - 04:00 Self-view camera on You tile (local only), take-a-photo insert (menu on the image button), README Pages steps.
 - 04:20 Countdown timer tool (realTime anim flag), third-party-licences.txt generated at build (linked in Settings),
   README table fixed, 'Ask tutor' on a selection (BoardItemSummary.selected; demo helpWith), optbar placed between rail and tiles.
+- 04:30 Tutor maths "writes in" (clip wipe, reduced-motion safe) + scrolls into view, two-tab warning (BroadcastChannel),
+  graph key points (src/math/keypoints.ts + tests, showPoints), makeRoom so tutor items don't overlap work,
+  AI told exact graph facts (summary.facts), Ollama local-network prompt note.
 
 ## Next
 - Polish, bug hunt.
