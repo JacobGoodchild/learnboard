@@ -126,6 +126,12 @@ describe('demo tutor solving', () => {
     const r = await turn(brain, 'Solve x^2 - 5x + 6 = 0');
     expect(tex(r)).toContain('(x - 2)(x - 3) = 0');
     expect(said(r)).toMatch(/\$x = 2 .*or.* x = 3\$/);
+    const chips = r.flatMap((s) => ('suggest' in s ? s.suggest : []));
+    expect(chips[0]).toBe('Plot y = x^2 - 5x + 6');
+    const plot = await turn(brain, chips[0]);
+    expect(plot.some((s) => 'action' in s && s.action.type === 'plot' && s.action.points)).toBe(true);
+    expect(said(plot)).toContain('crosses the x axis where y is zero: $x = 2 \\ \\text{or}\\ x = 3$');
+    expect(said(await turn(brain, 'plot y = x^2 + 1'))).toMatch(/never crosses/);
     expect(said(await turn(brain, 'solve 3x + 5 = 20'))).toMatch(/x = 5/);
     expect(said(await turn(brain, 'Can you solve the equation 4x - 1 = 11 for x?'))).toMatch(/x = 3/);
     expect(said(await turn(brain, 'find x when 2x = 9'))).toContain('\\frac{9}{2}');

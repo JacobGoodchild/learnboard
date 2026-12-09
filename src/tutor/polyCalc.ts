@@ -116,6 +116,8 @@ export interface Solution {
   /** The answer as LaTeX, for speaking and showing (not for 'none'). */
   tex?: string;
   how: 'linear' | 'factorise' | 'formula' | 'none' | 'repeated' | 'simultaneous' | 'parallel';
+  /** For quadratics: the curve to plot, e.g. "y = x^2 - 5x + 6" (the roots are where it crosses the x axis). */
+  plot?: string;
 }
 
 /** Strip the words around an equation: "solve the equation 2x + 3 = 7 for x." */
@@ -157,10 +159,11 @@ export function solveEquation(text: string): Solution | null {
   const c = co(0);
   const zero = `${polyTex(P)} = 0`;
   if (zero !== original) lines.push(zero);
+  const plot = `y = ${polyTex(P).replace(/[{}]/g, '')}`;
   const D = b * b - 4 * a * c;
   if (D < 0) {
     lines.push(`b^2 - 4ac = ${D} < 0`);
-    return { lines, answer: 'no real solutions', how: 'none' };
+    return { lines, answer: 'no real solutions', how: 'none', plot };
   }
   const s = Math.round(Math.sqrt(D));
   if (s * s === D) {
@@ -177,10 +180,10 @@ export function solveEquation(text: string): Solution | null {
     const kTex = k === 1 ? '' : k === -1 ? '-' : String(k);
     if (D === 0) {
       lines.push(`${kTex}${bracket(r1)}^2 = 0`, `x = ${fracTex(r1.n, r1.d)}`);
-      return { lines, answer: `x = ${fracSaid(r1.n, r1.d)} (a repeated root)`, tex: lines.at(-1), how: 'repeated' };
+      return { lines, answer: `x = ${fracSaid(r1.n, r1.d)} (a repeated root)`, tex: lines.at(-1), how: 'repeated', plot };
     }
     lines.push(`${kTex}${bracket(r1)}${bracket(r2)} = 0`, `x = ${fracTex(r1.n, r1.d)} \\ \\text{or}\\ x = ${fracTex(r2.n, r2.d)}`);
-    return { lines, answer: `x = ${fracSaid(r1.n, r1.d)} or x = ${fracSaid(r2.n, r2.d)}`, tex: lines.at(-1), how: 'factorise' };
+    return { lines, answer: `x = ${fracSaid(r1.n, r1.d)} or x = ${fracSaid(r2.n, r2.d)}`, tex: lines.at(-1), how: 'factorise', plot };
   }
   lines.push(`x = \\frac{${-b} \\pm \\sqrt{${D}}}{${2 * a}}`);
   // exact form: pull square factors out of the root, then cancel, e.g. (2 ± √8)/2 = 1 ± √2
@@ -196,7 +199,7 @@ export function solveEquation(text: string): Solution | null {
   const x1 = (-b - Math.sqrt(D)) / (2 * a);
   const x2 = (-b + Math.sqrt(D)) / (2 * a);
   lines.push(`x \\approx ${sf(x1)} \\ \\text{or}\\ x \\approx ${sf(x2)}`);
-  return { lines, answer: `x = ${exactSaid}, which is about ${sf(x1)} or ${sf(x2)}`, tex: `x = ${exact}`, how: 'formula' };
+  return { lines, answer: `x = ${exactSaid}, which is about ${sf(x1)} or ${sf(x2)}`, tex: `x = ${exact}`, how: 'formula', plot };
 }
 
 /** For an unsolved linear or quadratic equation, its exact solution (small models slip on arithmetic). */

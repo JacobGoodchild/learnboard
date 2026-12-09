@@ -35,7 +35,7 @@ function* solving(sol: Solution, covered: string[], next?: string[], onBoard = f
     const about = sol.how === 'formula' ? sol.answer.replace(/^.*which is about/, ', which is about') : '';
     yield { say: `So $${sol.tex}$${about}.` };
   }
-  yield { suggest: next ?? ['Give me a practice question', 'Pick a topic'] };
+  yield { suggest: next ?? (sol.plot ? [`Plot ${sol.plot}`, 'Give me a practice question'] : ['Give me a practice question', 'Pick a topic']) };
 }
 
 /** "differentiate 3x^2 + 1" / "integrate x^3": work it out, term by term, on the board. */
@@ -278,7 +278,7 @@ async function* helpWith(input: TutorInput, latex: string | undefined, practice:
     const plain = plainFromTex(latex);
     const sol = plain.includes('=') && !/^\s*[xy]\s*=\s*-?[\d./]+\s*$/.test(plain) ? (solveSimultaneous(plain) ?? solveEquation(plain)) : null;
     if (sol) {
-      yield* solving(sol, covered, topic ? [`Practise ${topicLabel(topic)}`, 'Pick a topic'] : undefined, true);
+      yield* solving(sol, covered, topic ? [`Practise ${topicLabel(topic)}`, ...(sol.plot ? [`Plot ${sol.plot}`] : ['Pick a topic'])] : undefined, true);
       return;
     }
     const f = !plain.includes('=') ? parsePoly(plain) : null;
@@ -391,8 +391,20 @@ export function createDemoBrain(): TutorBrain {
       else if (/field/.test(t)) yield* anim('fields', 'electric field lines', 'Field lines start on positive charges and end on negative ones. Change the charges to see how the field changes.')();
       else if (/projectile/.test(t)) yield* anim('projectile', 'projectile motion', 'Change the launch speed and angle. The horizontal velocity stays constant while gravity changes the vertical velocity.')();
       else if (eq) {
-        yield { say: `Here's the graph of ${eq.replace(/\^2/g, ' squared')}.` };
-        yield { action: { type: 'plot', expressions: [eq.includes('=') ? eq : 'y = ' + eq], points: true } };
+        const expr = eq.includes('=') ? eq : 'y = ' + eq;
+        // a polynomial in x: say it as maths, and where it crosses the x axis
+        const rhs = /^\s*y\s*=(.+)$/i.exec(expr)?.[1];
+        const f = rhs ? parsePoly(rhs) : null;
+        if (f && f.length) {
+          yield { say: `Here's the graph of $y = ${polyTex(f)}$.` };
+          yield { action: { type: 'plot', expressions: [expr], points: true } };
+          const roots = f.some((t) => t.p === 2) && !f.some((t) => t.p > 2) ? solveEquation(`${rhs} = 0`) : null;
+          if (roots?.tex) yield { say: `It crosses the x axis where y is zero: $${roots.tex}$.` };
+          else if (roots?.how === 'none') yield { say: 'It never crosses the x axis, so $y = 0$ has no real solutions.' };
+        } else {
+          yield { say: `Here's the graph of ${eq.replace(/\^2/g, ' squared')}.` };
+          yield { action: { type: 'plot', expressions: [expr], points: true } };
+        }
       } else if (latex) {
         yield { say: "I've written that on the board for you." };
         yield { action: { type: 'write_latex', latex } };
