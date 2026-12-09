@@ -31,6 +31,7 @@ Write each step of working on the board as its own $$...$$ line.
 [question: TOPIC]   sets a practice question whose correct answer you will be told. TOPIC is one of: ${TOPICS.map((t) => topicLabel(t.id)).join(', ')}
 Use board commands only when they help.
 If the board description includes the student's handwriting, check their working line by line: say which line has the first mistake and give a hint rather than the answer. The reading can be slightly wrong, so if a line looks odd, ask what they meant.
+When the board description says something was "worked out exactly" or "solved exactly", trust those numbers over your own arithmetic.
 Never use Markdown headings, tables or bullet lists. British spelling.`;
 }
 
