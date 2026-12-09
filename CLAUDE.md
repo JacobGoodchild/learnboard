@@ -5,7 +5,7 @@ Brief: online tutoring room (big whiteboard, instant LaTeX, voice, call layout, 
 Work on `main`, push little and often. On restart: read this file, `git log`, `git status`, never redo committed work.
 
 ## Wake-ups (send_later scheduled tasks)
-- Rolling: trig_01E2SDdfbDqshZFi3ENEUmoJ (00:15Z) — push back after commits (delete + recreate).
+- Rolling: trig_01NethCWEwSKgNhnjmA8Qc7R (04:26Z) — push back after commits (delete + recreate).
 - Backups: trig_01QPuzakLQeyYjCpdWKGXT41 (23:00Z), trig_01LExJexLjtNexvbME5JzbWt (00:30Z),
   trig_01QkQfuTrtnEg9xPyDqf9uwg (02:00Z), trig_01VJPfwKuqtr4jhfb2N9f4Hc (03:30Z),
   trig_01P6AdL5BQgiiXcfyZqTiSgL (05:00Z), trig_015JkaigXaZSY1QHDw1KUw1n (06:30Z).
@@ -51,6 +51,8 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
 - 23:15 a11y pass (axe clean except intentional user-scalable=no), plain-English LaTeX errors + repairTex for AI output,
   parser accepts \[ \] / \( \) / ```latex, graph key (texToPlain), spoken maths upgrades,
   practice questions without AI (src/tutor/practice.ts, 6 topics, auto-marking typed/handwritten) wired into demo brain.
+- 23:25 Lesson notes PDF (src/lesson/notes.ts), brain plug-in docs, Practice starter, graph trace on hover.
+  Worker restarted ~23:30-03:30 (lost time). Backups 23:00/00:30/02:00/03:30 already fired.
 - 23:20 Phone layout (<=520px), animations newton-raphson / binomial / maclaurin (extra.ts + tests), anims placed in free spot.
 
 ## Next
