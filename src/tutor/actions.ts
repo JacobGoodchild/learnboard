@@ -1,4 +1,4 @@
-import { FabricObject, Point } from 'fabric';
+import { FabricObject, Point, Rect as FabricRect } from 'fabric';
 import type { Board } from '../board/board';
 import { GraphObject, InkStroke, LineShape, MathObject, StickyNote, EmbedObject } from '../board/objects';
 import { inkColorFor } from '../board/paper';
@@ -108,6 +108,34 @@ export class TutorHands {
     }
   }
 
+  /** Maths appears left to right, as if being written (a quick fade if the device asks for less motion). */
+  private async writeIn(o: FabricObject) {
+    const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) return this.fadeIn(o);
+    const w = o.width ?? 0;
+    const hh = o.height ?? 0;
+    const clip = new FabricRect({ left: -w / 2, top: -hh / 2, width: 0, height: hh, originX: 'left', originY: 'top' });
+    o.clipPath = clip;
+    this.board.canvas.add(o);
+    // about as long as a confident hand takes: wider maths takes longer, within limits
+    const ms = Math.max(280, Math.min(1100, (o.getScaledWidth() || w) * 2.2));
+    const start = performance.now();
+    try {
+      for (;;) {
+        const t = Math.min(1, (performance.now() - start) / ms);
+        clip.set({ width: w * (1 - (1 - t) ** 2) });
+        o.set('dirty', true);
+        this.board.canvas.requestRenderAll();
+        if (t >= 1) break;
+        await sleep(16);
+      }
+    } finally {
+      o.clipPath = undefined;
+      o.set('dirty', true);
+      this.board.canvas.requestRenderAll();
+    }
+  }
+
   private get ink() {
     return inkColorFor(this.board.paper);
   }
@@ -134,7 +162,7 @@ export class TutorHands {
         }
         obj.setPositionByOrigin(new Point(p.x, p.y), 'left', 'top');
         this.register(obj, a.id);
-        await this.fadeIn(obj);
+        await this.writeIn(obj);
         this.advance(obj);
         break;
       }
