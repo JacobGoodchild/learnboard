@@ -65,8 +65,19 @@ export function setupAutoMath(board: Board) {
     if (pending.length && settings.get('autoMath')) timer = window.setTimeout(run, PAUSE_MS);
   };
 
+  let offStrokes = 0;
   board.on('stroke', (s) => {
-    if (!settings.get('autoMath')) return;
+    if (!settings.get('autoMath')) {
+      // a one-time tip once they've written a bit
+      if (++offStrokes === 8 && !localStorage.getItem('lb.instantTip')) {
+        try { localStorage.setItem('lb.instantTip', '1'); } catch { /* storage blocked: fine */ }
+        toast('Tip: Instant maths can turn your handwriting into typed maths when you pause.', {
+          ms: 12000,
+          action: { label: 'Turn it on', run: () => void api.enable().then(() => board.setStyle({})) },
+        });
+      }
+      return;
+    }
     pending.push(s);
     schedule();
   });
@@ -148,7 +159,7 @@ export function setupAutoMath(board: Board) {
   }
 
   /** Turning it on: get the handwriting reader (asks before downloading it, once). */
-  return {
+  const api = {
     async enable(): Promise<boolean> {
       const reader = await ensureReader(true);
       if (!reader) {
@@ -165,4 +176,5 @@ export function setupAutoMath(board: Board) {
       settings.set('autoMath', false);
     },
   };
+  return api;
 }
