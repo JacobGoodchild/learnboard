@@ -22,4 +22,18 @@ describe('byte-level decoding', () => {
     expect(tidyLatex('\\mathbf { O = 3 }')).toBe('O=3');
     expect(tidyLatex('\\boldsymbol { \\frac { 1 } { 2 } }')).toBe('\\frac{1}{2}');
   });
+  it('only ever uses the plain maths font, and drops junk symbols', () => {
+    expect(tidyLatex('Q ^ { \\mathrm { X } }')).toBe('Q^{X}');
+    expect(tidyLatex('\\mathsf { x } + \\mathbb { 1 }')).toBe('x+1');
+    expect(tidyLatex('2 ^ { x } = \\dashv')).toBe('2^{x}=');
+    expect(tidyLatex('2 X \\_')).toBe('2X');
+    expect(tidyLatex('x _ { }')).toBe('x');
+    expect(tidyLatex('\\text { x } + 1')).toBe('x+1');
+    expect(tidyLatex('{ \\bf x } ^ 2')).toBe('{x}^2');
+    expect(tidyLatex('x \\! = \\! 2')).toBe('x=2');
+    expect(tidyLatex('x { = } 2')).toBe('x=2');
+    expect(tidyLatex('2 \\, x + 1')).toBe('2x+1');
+    expect(tidyLatex('\\int 2 \\, d x')).toBe('\\int2\\,dx');
+    expect(tidyLatex('2 ^ { \\textsc { x } }')).toBe('2^{x}');
+  });
 });

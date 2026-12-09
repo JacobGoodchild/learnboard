@@ -79,12 +79,16 @@ export function rasterizeStrokes(strokes: InkStroke[], targetHeight = 96, pad = 
   const hgt = maxY - minY;
   const scale = Math.min(4, Math.max(0.2, targetHeight / Math.max(hgt, 1)));
   const c = document.createElement('canvas');
-  c.width = Math.ceil(w * scale + pad * 2);
+  // The reader squashes every picture into a square. Something short like "2" or "x" then gets
+  // stretched sideways and misread ("Q", "Z", "⊃"), so give it a wide white frame, like the
+  // lines of maths it learnt from. (Tested: lone 2, 3 and x went from wrong to right.)
+  const inkW = Math.ceil(w * scale + pad * 2);
   c.height = Math.ceil(hgt * scale + pad * 2);
+  c.width = Math.max(inkW, c.height * 3);
   const ctx = c.getContext('2d')!;
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, c.width, c.height);
-  ctx.translate(pad, pad);
+  ctx.translate(pad + (c.width - inkW) / 2, pad);
   ctx.scale(scale, scale);
   ctx.translate(-minX, -minY);
   for (const s of strokes) {
@@ -92,7 +96,19 @@ export function rasterizeStrokes(strokes: InkStroke[], targetHeight = 96, pad = 
     const m = s.calcTransformMatrix();
     ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
     ctx.fillStyle = '#000';
-    ctx.fill(s.path2d());
+    const path = s.path2d();
+    ctx.fill(path);
+    // a thin pen gives faint, spidery lines once shrunk for the reader, which then misreads them
+    // (a 2 as a Q): thicken every stroke to a steady pen width, like the writing it learnt from
+    const want = (targetHeight * 0.05) / scale; // in board units
+    const extra = want - (s.size ?? 4) * 0.8;
+    if (extra > 0) {
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = extra;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.stroke(path);
+    }
     ctx.restore();
   }
   return c;

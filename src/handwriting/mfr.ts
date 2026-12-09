@@ -10,10 +10,16 @@ import { cachedFetch, isCached } from '../core/modelCache';
  * in the browser's cache.
  */
 
-const REPO = 'https://huggingface.co/breezedeus/pix2text-mfr-1.5/resolve/main/';
+/** Pinned to one exact version, and each file's fingerprint is checked, so a changed file is never used. */
+const REPO = 'https://huggingface.co/breezedeus/pix2text-mfr-1.5/resolve/1cef9f0bdcd6a4c63df7de1311fb0894593340cc/';
+const SHA256: Record<string, string> = {
+  'encoder_model.onnx': '080a3f660f08bc9ebcacdd96e34be6b6400f8c7e62d7cd0dd8251badc37f610b',
+  'decoder_model.onnx': '917deb98e91a0453c5f234f58a0f32f9fb037de8527c7eb4ed394daf9e692f2a',
+  'tokenizer.json': '4ffbeb2143e6a38324bb6111b7a8109530d38a076a8439aa5777535f0a32758a',
+};
 /** The site's own copy, added when it's built (see the deploy workflow), for networks that block Hugging Face. */
 const MIRROR = new URL(`${import.meta.env.BASE_URL}models/mfr/`, location.href).href;
-const get = (file: string, onProgress?: (loaded: number) => void) => cachedFetch(REPO + file, onProgress, [MIRROR + file]);
+const get = (file: string, onProgress?: (loaded: number) => void) => cachedFetch(REPO + file, onProgress, { mirrors: [MIRROR + file], sha256: SHA256[file] });
 export const MFR_SIZE_MB = 120;
 const SIZE = 384;
 export function isMfrCached(): Promise<boolean> {
