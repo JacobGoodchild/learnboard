@@ -1,0 +1,1 @@
+var e=new URL(`ort-wasm-simd-threaded-qh98TCA_.wasm`,import.meta.url).href;export{e as default};
