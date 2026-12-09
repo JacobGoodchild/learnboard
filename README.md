@@ -121,7 +121,9 @@ npm run build      # production build into dist/
 ```
 
 Pushing to `main` runs the GitHub Actions workflow, which tests, builds and publishes `dist/` to
-the `gh-pages` branch.
+the `gh-pages` branch. The first time, switch the site on in the repository's **Settings → Pages**:
+under "Build and deployment" choose **Deploy from a branch**, pick **gh-pages** and **/ (root)**, and
+save. The site appears at the link above a minute or two later.
 
 Built with Vite and TypeScript, Fabric.js (board), perfect-freehand (ink), MathJax and KaTeX
 (maths), pdf.js and jsPDF, WebLLM, onnxruntime-web and lucide icons.
