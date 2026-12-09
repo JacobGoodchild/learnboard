@@ -61,6 +61,8 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
   Practice: +linear, expand, fractions, indices (10 topics), 'unfinished' verdict, topic picker chips. Undo history capped
   by size (busy page was 330 MB). iOS speech unlock on first tap; build target includes safari15 (no static blocks).
 - 04:00 Self-view camera on You tile (local only), take-a-photo insert (menu on the image button), README Pages steps.
+- 04:20 Countdown timer tool (realTime anim flag), third-party-licences.txt generated at build (linked in Settings),
+  README table fixed, 'Ask tutor' on a selection (BoardItemSummary.selected; demo helpWith), optbar placed between rail and tiles.
 
 ## Next
 - Polish, bug hunt.
