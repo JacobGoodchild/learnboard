@@ -20,14 +20,14 @@ function* calculus(op: 'd' | 'i', what: string): Generator<TutorStep, boolean> {
     const out = polyTex(derivative(f));
     yield { say: 'For each term, multiply by the power, then take one off the power. A number on its own disappears.' };
     yield { action: { type: 'write_latex', latex: `y = ${tex}` } };
-    if (f.length > 1) for (const line of steps(f, 'd')) yield { action: { type: 'write_latex', latex: line, color: '#64748b' } };
+    if (f.length > 1) for (const line of steps(f, 'd')) yield { action: { type: 'write_latex', latex: line, color: '#6b7a90' } };
     yield { action: { type: 'write_latex', latex: `\\frac{dy}{dx} = ${out}`, color: '#2f9a5a' } };
     yield { say: `So dy by dx is $${out}$.` };
   } else {
     const out = polyTex(antiderivative(f));
     yield { say: 'For each term, add one to the power, then divide by the new power. Remember the plus c.' };
     yield { action: { type: 'write_latex', latex: `\\int ${f.length > 1 ? `(${tex})` : tex}\\,dx` } };
-    if (f.length > 1) for (const line of steps(f, 'i')) yield { action: { type: 'write_latex', latex: line, color: '#64748b' } };
+    if (f.length > 1) for (const line of steps(f, 'i')) yield { action: { type: 'write_latex', latex: line, color: '#6b7a90' } };
     yield { action: { type: 'write_latex', latex: `= ${out} + c`, color: '#2f9a5a' } };
     yield { say: `So the answer is $${out} + c$.` };
   }
