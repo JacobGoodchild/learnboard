@@ -41,6 +41,7 @@ Live site: https://jacobgoodchild.github.io/learnboard/
   straight on the board, and with the **Say it** button in the maths editor. Fractions ("over",
   "all over"), powers, roots, brackets, sin/cos/tan, logs ("log base 2 of x"), modulus, subscripts
   ("u sub n"), factorials, "all squared", degrees, percentages, fractions in words ("two thirds of"),
+  inverse trig ("inverse sine of"), means ("x bar"), probability ("p of a given b"),
   sums ("sum from r equals 1 to n of"), limits ("the limit as x tends to 0 of"), dy/dx and integrals
   are understood
 - Graph plotter for one or more functions (`y = …`, `x = c`), with a colour key; point at a curve

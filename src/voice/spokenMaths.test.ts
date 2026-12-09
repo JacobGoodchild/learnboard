@@ -97,5 +97,9 @@ describe('more ways of saying maths', () => {
     ['sum from r equals 1 to n of r', '\\sum_{r=1}^{n} r'],
     ['x to the half', 'x^{\\frac{1}{2}}'],
     ['one and a half', '1\\frac{1}{2}'],
+    ['inverse sine of 0.5', '\\sin^{-1} 0.5'],
+    ['tan to the minus 1 of x', '\\tan^{-1} x'],
+    ['x bar', '\\bar{x}'],
+    ['p of a given b', 'P(A \\mid B)'],
   ])('%s', (said, tex) => expect(speechToLatex(said)).toBe(tex));
 });

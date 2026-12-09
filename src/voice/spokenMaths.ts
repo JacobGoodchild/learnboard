@@ -20,7 +20,7 @@ const FUNCS: Record<string, string> = { sin: '\\sin', sine: '\\sin', cos: '\\cos
 const LETTERS = new Set('bcdefghkmnpqrstuvwxyz'.split(''));
 
 /** Phrases to symbols. Order matters: longer phrases first. */
-const PHRASES: [RegExp, string][] = [
+const PHRASES: [RegExp, string | ((...m: string[]) => string)][] = [
   [/\b(?:the )?sum from (\S+) (?:equals|is|=) (\S+) to (\S+) of\b/g, ' SUM[$1,$2,$3] '],
   [/\bplus or minus\b|\bplus minus\b/g, ' ± '],
   [/\bis not equal to\b|\bdoes not equal\b|\bnot equal to\b/g, ' ≠ '],
@@ -57,6 +57,9 @@ const PHRASES: [RegExp, string][] = [
   [/\blog(?:arithm)? (?:to )?(?:the )?base (\S+)(?: of)?\b/g, ' LOGB[$1] '],
   [/\b(?:the )?(?:modulus|absolute value|mod) of\b|\bmod\b/g, ' ABS '],
   [/\bsub(?:script)?\b/g, ' _ '],
+  [/\binverse (sine|sin|cosine|cos|tan)(?: of)?\b|\b(sine|sin|cosine|cos|tan) inverse(?: of)?\b|\barc ?(sine|sin|cosine|cos|tan)(?: of)?\b/g, (...m: string[]) => ` ${m[1] ?? m[2] ?? m[3]} INV `],
+  [/\b(sine|sin|cosine|cos|tan)\s+(?:\^|to the (?:power of )?)\s*(?:-|minus|negative)\s*(?:1|one)(?:\s+of)?\b/g, ' $1 INV '],
+  [/\bp of ([a-z])(?: given ([a-z]))?\b/g, (_: string, a: string, b?: string) => ` PROB[${a}${b ? ',' + b : ''}] `],
   [/\b(sine|sin|cosine|cos|tan|log) of\b/g, ' $1 '],
   [/\b([fgh]) of ([a-z])\b/g, ' $1 ( $2 ) '],
   [/\binfinity\b/g, ' ∞ '],
@@ -65,7 +68,7 @@ const PHRASES: [RegExp, string][] = [
 
 type Tok = { t: 'num' | 'var' | 'op' | 'word'; v: string };
 
-const OPS = new Set(['+', '-', '×', '÷', '/', '=', '<', '>', '≤', '≥', '≠', '±', '^', 'POW2', 'POW3', '√', '∛', '(', ')', 'ALLOVER', 'DYDX', 'INT', 'DX', 'NEG', '%', '!', 'ALL2', 'ALL3', 'DEG']);
+const OPS = new Set(['+', '-', '×', '÷', '/', '=', '<', '>', '≤', '≥', '≠', '±', '^', 'POW2', 'POW3', '√', '∛', '(', ')', 'ALLOVER', 'DYDX', 'INT', 'DX', 'NEG', '%', '!', 'ALL2', 'ALL3', 'DEG', 'INV']);
 
 /** Words and number words into tokens: "forty two point five" → 42.5, "two thirds" → 2 / 3. */
 export function tokenize(text: string): Tok[] {
@@ -82,7 +85,7 @@ export function tokenize(text: string): Tok[] {
     .replace(/([=+\-^/()<>])/g, ' $1 ');
   // powers by ordinal ("to the fourth") before fractions ("a fourth")
   s = s.replace(/\bto the (first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|nth)(?: power)?\b/g, (_, o: string) => ` ^ ${ORDINAL[o]} `);
-  for (const [re, to] of PHRASES) s = s.replace(re, to);
+  for (const [re, to] of PHRASES) s = s.replace(re, to as string);
   const words = s.split(/\s+/).filter(Boolean);
   const out: Tok[] = [];
   for (let i = 0; i < words.length; i++) {
@@ -125,7 +128,11 @@ export function tokenize(text: string): Tok[] {
     }
     if (/^\d+(\.\d+)?$/.test(w)) out.push({ t: 'num', v: w });
     else if (w === 'of' && out[out.length - 1]?.v === '%') out.push({ t: 'op', v: '×' });
-    else if (w === '∞') out.push({ t: 'var', v: '\\infty' });
+    else if (w === 'bar' && out[out.length - 1]?.t === 'var') out[out.length - 1].v = `\\bar{${out[out.length - 1].v}}`;
+    else if (/^PROB\[/.test(words[i] ?? '')) {
+      const [a, b] = w.slice(5, -1).split(',').map((x) => x.toUpperCase());
+      out.push({ t: 'var', v: `P(${a}${b ? ` \\mid ${b}` : ''})` });
+    } else if (w === '∞') out.push({ t: 'var', v: '\\infty' });
     else if (OPS.has(w) || /^(?:INT|LOGB|SUM|LIM)\[/.test(w) || w === 'ABS' || w === '_') out.push({ t: 'op', v: w });
     else if (GREEK.includes(w)) out.push({ t: 'var', v: `\\${w}` });
     else if (w in FUNCS) out.push({ t: 'op', v: FUNCS[w] });
@@ -223,7 +230,10 @@ class Reader {
     } else if (t.v.startsWith('\\')) {
       this.i++;
       let pow = '';
-      if (this.peek()?.v === 'POW2' || this.peek()?.v === 'POW3') {
+      if (this.peek()?.v === 'INV') {
+        pow = '^{-1}';
+        this.i++;
+      } else if (this.peek()?.v === 'POW2' || this.peek()?.v === 'POW3') {
         pow = `^{${this.peek()!.v.slice(3)}}`;
         this.i++;
       } else if (this.peek()?.v === '^') {
