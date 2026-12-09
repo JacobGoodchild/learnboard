@@ -111,6 +111,22 @@ Every action is checked before it runs (`src/tutor/sanitize.ts`): fields of the 
 dropped or fixed, and an action missing what it needs is skipped with a warning in the console,
 so a confused brain can't break the board.
 
+## Known limits
+
+- **The room is for one student and an AI or scripted tutor.** There is no server, so there is no
+  live link to a human tutor on another computer.
+- **The in-browser AI needs a reasonably modern graphics chip** (WebGPU, in recent Chrome, Edge or
+  Safari). On older or low-power machines it may be slow or not offered. Running a model with Ollama
+  on the same computer is the fallback.
+- **Small AI models can slip up on maths.** For graphs and equations on the board, the room works out
+  the key facts exactly and hands them to the model, but it's still worth checking its working.
+- **The demo tutor follows a script.** It understands set phrases ("solve …", "differentiate …",
+  "give me a question on fractions"), not free conversation.
+- **Handwriting reading** works best on neat, single lines of maths. Messy or crowded working can be
+  misread, so the tutor shows what it read.
+- **Voices and speech recognition depend on the browser.** Firefox has no built-in speech
+  recognition: use the private on-device option in Settings → Voice, or type.
+
 ## Privacy
 
 - Lessons are saved only in your browser (IndexedDB).
