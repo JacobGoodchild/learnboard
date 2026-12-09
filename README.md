@@ -53,9 +53,9 @@ Live site: https://jacobgoodchild.github.io/learnboard/
 Pick one in **Settings → Tutor**. The site works fully without any AI.
 
 | Brain | What it is | Where it runs |
+| --- | --- | --- |
 | Demo tutor | A scripted lesson (completing the square, unit circle) plus endless practice questions (linear equations, expanding brackets, fractions, indices, quadratics, differentiation, integration, simultaneous equations, turning points, SUVAT) with hints, worked solutions and automatic marking of typed or handwritten answers | Your browser |
-| Demo tutor | A scripted lesson (completing the square, unit circle, practice questions) | Your browser |
-| In-browser AI | Small open models (Qwen3 0.6B / 1.7B / 4B, Qwen2.5 1.5B — Apache-2.0; Phi-3.5 mini — MIT) run with WebLLM. Needs a browser with WebGPU (recent Chrome or Edge). Downloads once (0.5–2.5 GB, shown before you agree) | Your graphics card |
+| In-browser AI | Small open models (Qwen3 0.6B / 1.7B / 4B, Qwen2.5 1.5B — Apache-2.0; Phi-3.5 mini — MIT) run with WebLLM. Needs a browser with WebGPU (recent Chrome or Edge). Downloads once (0.4–2.3 GB, shown before you agree) | Your graphics card |
 | Ollama | Talks to a model you run yourself with [Ollama](https://ollama.com) | Your computer |
 
 To use Ollama, the site needs permission to talk to it. Start Ollama with the site allowed, e.g.
@@ -64,7 +64,8 @@ To use Ollama, the site needs permission to talk to it. Start Ollama with the si
 OLLAMA_ORIGINS=https://jacobgoodchild.github.io ollama serve
 ```
 
-then pull a model (`ollama pull qwen2.5:7b`) and press **Connect** in Settings.
+then pull a model (`ollama pull qwen2.5:7b`, Apache 2.0 licence) and press **Connect** in Settings.
+If you choose a different model, check its licence allows your use.
 
 AI tutors can also set questions from the built-in practice generator (`[question: integration]`);
 they are then told the exact answer and worked solution, so even a small model marks reliably.
