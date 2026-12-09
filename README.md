@@ -38,7 +38,8 @@ Live site: https://jacobgoodchild.github.io/learnboard/
 - **Say it**: speak maths and it's written properly, e.g. "x squared minus thirteen x plus forty
   equals zero" becomes $x^2 - 13x + 40 = 0$. Works when talking to the tutor, with "write …" to put it
   straight on the board, and with the **Say it** button in the maths editor. Fractions ("over",
-  "all over"), powers, roots, brackets, sin/cos/tan, dy/dx and integrals are understood
+  "all over"), powers, roots, brackets, sin/cos/tan, logs ("log base 2 of x"), modulus, subscripts
+  ("u sub n"), factorials, dy/dx and integrals are understood
 - Graph plotter for one or more functions (`y = …`, `x = c`), with a colour key; point at a curve
   (select or hand tool) to read off its coordinates, or tick **Mark key points** to label where curves
   cross the axes, their turning points and where they meet
@@ -130,7 +131,7 @@ so a confused brain can't break the board.
   on the same computer is the fallback.
 - **Spoken maths follows fixed phrases**, not AI. It handles school and A-level maths said in the
   usual way, but unusual wording can come out wrong; you can always say "undo" or edit the maths.
-  Logs with a base, modulus signs, subscripts and matrices aren't understood yet.
+  Matrices and vectors aren't understood yet.
 - **Instant maths guesses** from the shape of your writing, so a quick x can look like another
   letter, and very messy writing may not convert. Words and drawings are left as handwriting.
 - **Small AI models can slip up on maths.** For graphs and equations on the board, the room works out

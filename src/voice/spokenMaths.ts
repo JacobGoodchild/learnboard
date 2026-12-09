@@ -48,6 +48,9 @@ const PHRASES: [RegExp, string][] = [
   [/\bclose(?:d)? (?:the )?brackets?\b|\bclose parenthesis\b|\bend brackets?\b/g, ' ) '],
   [/\bopen brackets?\b|\bbrackets?\b|\bopen parenthesis\b/g, ' ( '],
   [/\bnatural log(?:arithm)? of\b|\bnatural log(?:arithm)?\b/g, ' ln '],
+  [/\blog(?:arithm)? (?:to )?(?:the )?base (\S+)(?: of)?\b/g, ' LOGB[$1] '],
+  [/\b(?:the )?(?:modulus|absolute value|mod) of\b|\bmod\b/g, ' ABS '],
+  [/\bsub(?:script)?\b/g, ' _ '],
   [/\b(sine|sin|cosine|cos|tan|log) of\b/g, ' $1 '],
   [/\b([fgh]) of ([a-z])\b/g, ' $1 ( $2 ) '],
   [/\binfinity\b/g, ' ∞ '],
@@ -113,7 +116,7 @@ export function tokenize(text: string): Tok[] {
       continue;
     }
     if (/^\d+(\.\d+)?$/.test(w)) out.push({ t: 'num', v: w });
-    else if (OPS.has(w) || /^INT\[/.test(w)) out.push({ t: 'op', v: w });
+    else if (OPS.has(w) || /^(?:INT|LOGB)\[/.test(w) || w === 'ABS' || w === '_') out.push({ t: 'op', v: w });
     else if (GREEK.includes(w)) out.push({ t: 'var', v: `\\${w}` });
     else if (w in FUNCS) out.push({ t: 'op', v: FUNCS[w] });
     else if (w === 'e' || LETTERS.has(w)) out.push({ t: 'var', v: w });
@@ -224,6 +227,16 @@ class Reader {
       if (first) parts.push(first.tex);
       if (first && !first.inner && /^\d/.test(first.tex) && this.peek()?.t === 'var') parts.push(this.atom()!.tex);
       a = { tex: `${t.v}${pow}${parts[0]?.startsWith('(') ? '' : ' '}${parts.join('')}` };
+    } else if (t.v === 'ABS') {
+      this.i++;
+      const arg = this.atom();
+      if (!arg) return null;
+      a = { tex: `\\left|${arg.inner ?? arg.tex}\\right|` };
+    } else if (t.v.startsWith('LOGB[')) {
+      this.i++;
+      const base = speechToLatex(t.v.slice(5, -1));
+      const arg = this.atom();
+      a = { tex: `\\log_{${base}}${arg ? (arg.inner ? `(${arg.inner})` : ` ${arg.tex}`) : ''}` };
     } else if (t.v === 'DYDX') {
       this.i++;
       a = { tex: '\\frac{dy}{dx}' };
@@ -247,6 +260,11 @@ class Reader {
       if (nx === 'POW2' || nx === 'POW3') {
         this.i++;
         a = { tex: `${a.tex}^{${nx.slice(3)}}` };
+      } else if (nx === '_') {
+        this.i++;
+        const sub = this.atom();
+        if (!sub) break;
+        a = { tex: `${a.tex}_{${sub.inner ?? sub.tex}}` };
       } else if (nx === '!') {
         this.i++;
         a = { tex: `${a.tex}!` };
@@ -334,7 +352,7 @@ function wellFormed(span: Tok[]): boolean {
   const first = span[0];
   const last = span[span.length - 1];
   if (first.t === 'op' && BINARY.has(first.v)) return false;
-  if (last.t === 'op' && (BINARY.has(last.v) || ['-', '(', '√', '∛', 'NEG', 'INT'].includes(last.v) || last.v.startsWith('\\'))) return false;
+  if (last.t === 'op' && (BINARY.has(last.v) || ['-', '(', '√', '∛', 'NEG', 'INT', 'ABS', '_'].includes(last.v) || last.v.startsWith('\\') || last.v.startsWith('LOGB'))) return false;
   return true;
 }
 const RELATIONS = new Set(['=', '<', '>', '≤', '≥', '≠']);
