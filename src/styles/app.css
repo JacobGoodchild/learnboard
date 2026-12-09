@@ -460,14 +460,17 @@ button {
 .optbar {
   position: absolute;
   top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
+  /* centred in the gap between the tool rail and the video tiles; scrolls sideways if it's too wide */
+  left: 76px;
+  right: 214px;
+  width: fit-content;
+  max-width: calc(100% - 290px);
+  margin: 0 auto;
   z-index: 10;
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 6px 8px;
-  max-width: calc(100% - 140px);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -1935,7 +1938,8 @@ input[type='range'] {
   }
   .optbar {
     left: 76px;
-    transform: none;
+    right: 124px;
+    margin: 0;
     max-width: calc(100% - 76px - 124px);
   }
   .captions {

@@ -275,7 +275,7 @@ export function buildOptionsBar(board: Board, actions: RailActions) {
       }
       const single = sel.length === 1 ? sel[0] : null;
       if (single instanceof MathObject) {
-        bar.append(btn('Edit maths', Pencil, () => board.emit('editMath', single)));
+        bar.append(btn('Edit', Pencil, () => board.emit('editMath', single), 'Edit the maths (or double-click it)'));
         if (plottable(single.latex)) bar.append(btn('Plot', ChartSpline, () => actions.openGraph(single.latex), 'Draw the graph of this equation'));
         bar.append(iconBtn('Copy LaTeX', ClipboardCopy, () => {
           navigator.clipboard.writeText(single.latex).then(
@@ -285,7 +285,7 @@ export function buildOptionsBar(board: Board, actions: RailActions) {
         }));
         bar.append(sep());
       }
-      if (single instanceof GraphObject) bar.append(btn('Edit graph', Pencil, () => board.emit('editGraph', single)), sep());
+      if (single instanceof GraphObject) bar.append(btn('Edit', Pencil, () => board.emit('editGraph', single), 'Edit the graph (or double-click it)'), sep());
       if (single instanceof EmbedObject && !getAnimation(single.animId)?.tool) bar.append(btn('Controls', Pencil, () => board.emit('embedDblClick', single)), sep());
       if (sel.some((o) => o instanceof InkStroke && !o.highlighter)) {
         bar.append(btn('To maths', WandSparkles, actions.convertInk, 'Turn handwriting into LaTeX'), sep());
@@ -294,7 +294,7 @@ export function buildOptionsBar(board: Board, actions: RailActions) {
         bar.append(...swatches(PEN_COLORS, s.color, (c) => board.setStyle({ color: c })), sep());
       }
       if (!sel.every((o) => o instanceof EmbedObject && getAnimation(o.animId)?.tool)) {
-        bar.append(btn('Ask the tutor', MessageCircleQuestion, actions.askAbout, 'Ask the tutor about what you have selected'), sep());
+        bar.append(btn('Ask tutor', MessageCircleQuestion, actions.askAbout, 'Ask the tutor about what you have selected'), sep());
       }
       const locked = sel.every((o) => (o as any).locked);
       bar.append(
