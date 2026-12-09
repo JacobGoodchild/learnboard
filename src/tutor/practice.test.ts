@@ -82,6 +82,15 @@ describe('practice questions', () => {
         expect(f.check(`${sign}${2 * +m[1]}/${2 * +m[2]}`)).toBe('unfinished');
       }
       expect(f.check('1/1000')).toBe('wrong');
+      // improper answers can also be given as mixed numbers, but digits that run together are not one
+      if (m && +m[1] > +m[2]) {
+        const sign = f.answerSaid.includes('-\\frac') ? '-' : '';
+        const w = Math.floor(+m[1] / +m[2]);
+        const r = +m[1] % +m[2];
+        expect(f.check(`${sign}${w} ${r}/${m[2]}`), f.answerSaid).toBe('right');
+        expect(f.check(`$${sign}${w}\\frac{${r}}{${m[2]}}$`)).toBe('right');
+        expect(f.check(`${sign}${w}${r}/${m[2]}`)).toBe('wrong');
+      }
     }
   });
 

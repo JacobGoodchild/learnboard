@@ -252,6 +252,12 @@ const MAKERS: Record<TopicId, (rnd: Rnd) => Question> = {
       answerSaid: `$${res}$`,
       unfinished: "That's the right amount, but the fraction can be simplified. Divide the top and bottom by the same number.",
       check: (ans) => {
+        // a mixed number like "1 1/12" (or 1\frac{1}{12}) is fine too
+        const mixed = /(-?)(\d+)(?:\s+|(?=\())\(?(\d+)\)?\s*\/\s*\(?(\d+)\)?\s*$/.exec(tidy(ans));
+        if (mixed && +mixed[3] < +mixed[4]) {
+          const v = (mixed[1] ? -1 : 1) * (+mixed[2] + +mixed[3] / +mixed[4]);
+          if (close(v, n / m)) return gcd(+mixed[3], +mixed[4]) > 1 ? 'unfinished' : 'right';
+        }
         const ns = numbers(ans);
         if (!ns.length) return 'unclear';
         if (!close(ns[ns.length - 1], n / m)) return 'wrong';
