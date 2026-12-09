@@ -37,11 +37,11 @@ export function showWelcome(start: { demo: () => void; settings: () => void; clo
       ? 'Pick the pen and write with your finger or a stylus. Draw a rough circle, line or box and hold still for a moment to make it neat.'
       : 'Use the pen (P). Draw a rough circle, line or box and hold the pen still for a moment to make it neat.'),
     tip(Sigma, 'Maths in a flash', touch
-      ? 'Tap Σ to type LaTeX, or write it by hand, select it and tap “To maths”. Formulas, graphs and animations are in the tool bar.'
-      : 'Press M to type LaTeX, or write it by hand, select it and press “To maths”. Formulas, graphs (G) and animations are on the left.'),
+      ? 'Tap Σ to type LaTeX, or turn on “Instant maths” in the pen’s toolbar and your handwriting becomes typed maths when you pause. Formulas, graphs and animations are in the tool bar.'
+      : 'Press M to type LaTeX, or turn on “Instant maths” in the pen’s toolbar and your handwriting becomes typed maths when you pause. Formulas, graphs (G) and animations are on the left.'),
     tip(Mic, 'Talk to the tutor', touch
-      ? 'Hold the Talk button to speak, or type in the chat.'
-      : 'Hold Q or the Talk button to speak, or type in the chat. Press ? to see every shortcut.'),
+      ? 'Hold the Talk button and speak, maths too: “x squared minus four equals zero” is written properly. Say “write …” to put it on the board, or “undo”, “new page”.'
+      : 'Hold Q or the Talk button and speak, maths too: “x squared minus four equals zero” is written properly. Say “write …” to put it on the board, or “undo”, “new page”. The keyboard button at the top lists everything.'),
     tip(Sparkles, 'Choose a tutor brain', 'The demo tutor runs a short lesson and sets practice questions it can mark. For a real AI tutor (free, on your own device) open Settings → Tutor.'),
   );
   d.foot.append(
