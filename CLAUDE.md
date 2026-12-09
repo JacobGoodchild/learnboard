@@ -66,6 +66,10 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
 - 04:30 Tutor maths "writes in" (clip wipe, reduced-motion safe) + scrolls into view, two-tab warning (BroadcastChannel),
   graph key points (src/math/keypoints.ts + tests, showPoints), makeRoom so tutor items don't overlap work,
   AI told exact graph facts (summary.facts), Ollama local-network prompt note.
+- 04:50 Demo tutor: requests mid-question aren't marked as answers, 'next' skips, differentiate/integrate polynomials
+  step by step (src/tutor/polyCalc.ts), formula lookup (src/math/formulas.ts, findFormulas), hello/bye. Chat stays pinned
+  to newest message. Board.liveInsets keeps tutor work clear of rail/page strip. src/tutor/sanitize.ts cleans every
+  action (fuzzed 600 junk actions). Practice accepts mixed numbers; factorised quadratic = 'unfinished'.
 
 ## Next
 - Polish, bug hunt.
