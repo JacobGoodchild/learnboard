@@ -1,3 +1,4 @@
+import { keyPoints, nice, type KeyPoint } from '../math/keypoints';
 import { FabricImage, FabricObject, Textbox, classRegistry, type TOptions } from 'fabric';
 import { bounds, distToSegmentSq, outline, outlineToPath2D, type InkStyle } from './ink';
 import { parseGraph, type ParsedGraph } from '../math/expr';
@@ -284,7 +285,7 @@ export interface GraphFn {
 
 export class GraphObject extends FabricObject {
   static type = 'GraphObject';
-  static customProperties = [...BASE_PROPS, 'fns', 'xMin', 'xMax', 'yMin', 'yMax', 'showGrid', 'axisColor', 'gridColor', 'labelAxes', 'showKey'];
+  static customProperties = [...BASE_PROPS, 'fns', 'xMin', 'xMax', 'yMin', 'yMax', 'showGrid', 'axisColor', 'gridColor', 'labelAxes', 'showKey', 'showPoints'];
   declare fns: GraphFn[];
   declare xMin: number;
   declare xMax: number;
@@ -295,7 +296,10 @@ export class GraphObject extends FabricObject {
   declare gridColor: string;
   declare labelAxes: boolean;
   declare showKey: boolean;
+  /** Mark where curves cross the axes, their turning points and where they meet. */
+  declare showPoints: boolean;
   private _parsed?: { key: string; list: (ParsedGraph | null)[] };
+  private _points?: { key: string; list: KeyPoint[] };
 
   constructor(options: Record<string, any> = {}) {
     super({ width: 480, height: 360, strokeWidth: 0, fill: '', ...options } as any);
@@ -309,6 +313,7 @@ export class GraphObject extends FabricObject {
     this.gridColor ??= 'rgba(80, 100, 130, 0.16)';
     this.labelAxes ??= true;
     this.showKey ??= true;
+    this.showPoints ??= false;
     this.kind ??= 'graph';
   }
 
@@ -466,8 +471,62 @@ export class GraphObject extends FabricObject {
       }
       ctx.stroke();
     });
+    if (this.showPoints) this.renderPoints(ctx, X, Y, px);
     if (this.showKey) this.renderKey(ctx, parsed, px);
     ctx.restore();
+  }
+
+  /** The key points of the curves (cached until the curves or the view change). */
+  keyPoints(): KeyPoint[] {
+    const key = [this.fns.map((f) => f.expr).join('\u0001'), this.xMin, this.xMax, this.yMin, this.yMax].join('|');
+    if (!this._points || this._points.key !== key) {
+      const fns = this.parsed()
+        .filter((g): g is ParsedGraph => !!g && g.kind === 'y')
+        .map((g) => g.fn);
+      this._points = { key, list: keyPoints(fns, this) };
+    }
+    return this._points.list;
+  }
+
+  private renderPoints(ctx: CanvasRenderingContext2D, X: (x: number) => number, Y: (y: number) => number, px: number) {
+    const pts = this.keyPoints();
+    if (!pts.length) return;
+    const dark = luminance(this.axisColor) > 0.5;
+    const halo = dark ? 'rgba(20, 24, 32, 0.9)' : 'rgba(255, 255, 255, 0.92)';
+    ctx.font = `600 ${12 * px}px Inter Variable, Inter, system-ui, sans-serif`;
+    ctx.textBaseline = 'middle';
+    const placed: { x: number; y: number; w: number; h: number }[] = [];
+    const hits = (b: { x: number; y: number; w: number; h: number }) =>
+      placed.some((p) => b.x < p.x + p.w && b.x + b.w > p.x && b.y < p.y + p.h && b.y + b.h > p.y);
+    for (const p of pts) {
+      const cx = X(p.x);
+      const cy = Y(p.y);
+      ctx.fillStyle = this.axisColor;
+      ctx.strokeStyle = halo;
+      ctx.lineWidth = 2.5 * px;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4.2 * px, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fill();
+      // label: try above right, then below right, above left, below left
+      const text = `(${nice(p.x)}, ${nice(p.y)})`;
+      const tw = ctx.measureText(text).width;
+      const th = 14 * px;
+      const gap = 7 * px;
+      const spots = [
+        { x: cx + gap, y: cy - gap - th },
+        { x: cx + gap, y: cy + gap },
+        { x: cx - gap - tw, y: cy - gap - th },
+        { x: cx - gap - tw, y: cy + gap },
+      ];
+      const spot = spots.find((b) => !hits({ ...b, w: tw, h: th })) ?? spots[0];
+      placed.push({ ...spot, w: tw, h: th });
+      ctx.textAlign = 'left';
+      ctx.lineWidth = 3.5 * px;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(text, spot.x, spot.y + th / 2);
+      ctx.fillText(text, spot.x, spot.y + th / 2);
+    }
   }
 
   /**

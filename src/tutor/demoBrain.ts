@@ -29,6 +29,7 @@ async function* lessonQuadratic(): AsyncGenerator<TutorStep> {
       xRange: [-1, 7],
       yRange: [-5, 8],
       at: { rightOf: 'eq1' },
+      points: true,
       id: 'graph',
     },
   };
@@ -295,7 +296,7 @@ export function createDemoBrain(): TutorBrain {
       else if (/projectile/.test(t)) yield* anim('projectile', 'projectile motion', 'Change the launch speed and angle. The horizontal velocity stays constant while gravity changes the vertical velocity.')();
       else if (eq) {
         yield { say: `Here's the graph of ${eq.replace(/\^2/g, ' squared')}.` };
-        yield { action: { type: 'plot', expressions: [eq.includes('=') ? eq : 'y = ' + eq] } };
+        yield { action: { type: 'plot', expressions: [eq.includes('=') ? eq : 'y = ' + eq], points: true } };
       } else if (latex) {
         yield { say: "I've written that on the board for you." };
         yield { action: { type: 'write_latex', latex } };

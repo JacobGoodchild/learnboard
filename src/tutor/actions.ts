@@ -78,6 +78,32 @@ export class TutorHands {
     return { x: left, y: view.y + 80 / z };
   }
 
+  /**
+   * Nudge something the tutor is about to add clear of what's already there: further right for
+   * "right of" placements, otherwise further down. Returns true if it moved.
+   */
+  private makeRoom(o: FabricObject, at: Place | undefined): boolean {
+    if (at && typeof at.x === 'number' && typeof at.y === 'number') return false; // an exact spot was asked for
+    const dir = at?.rightOf ? 'right' : 'down';
+    const others = this.board.canvas.getObjects().filter((x) => x !== o && x.visible !== false);
+    let moved = false;
+    for (let i = 0; i < 25; i++) {
+      o.setCoords();
+      const r = this.rectOf(o);
+      const hit = others.find((x) => {
+        const q = this.rectOf(x);
+        return r.x < q.x + q.w && r.x + r.w > q.x && r.y < q.y + q.h && r.y + r.h > q.y;
+      });
+      if (!hit) break;
+      const q = this.rectOf(hit);
+      const to = dir === 'right' ? new Point(q.x + q.w + 32, r.y) : new Point(r.x, q.y + q.h + 24);
+      o.setPositionByOrigin(to, 'left', 'top');
+      moved = true;
+    }
+    o.setCoords();
+    return moved;
+  }
+
   private advance(o: FabricObject) {
     const r = this.rectOf(o);
     this.cursor = { x: r.x, y: r.y + r.h + 26 };
@@ -171,6 +197,7 @@ export class TutorHands {
           }
         }
         obj.setPositionByOrigin(new Point(p.x, p.y), 'left', 'top');
+        this.makeRoom(obj, a.at);
         this.register(obj, a.id);
         await this.writeIn(obj);
         this.advance(obj);
@@ -187,6 +214,7 @@ export class TutorHands {
         const p = this.place(a.at);
         const note = new StickyNote(a.text, { noteColor: a.color ?? '#fde68a', author: 'tutor' });
         note.setPositionByOrigin(new Point(p.x + 16, p.y + 16), 'left', 'top');
+        this.makeRoom(note, a.at);
         this.register(note, a.id);
         await this.fadeIn(note);
         this.advance(note);
@@ -233,7 +261,10 @@ export class TutorHands {
           axisColor: this.ink,
           gridColor: b.paper === 'dark' ? 'rgba(200, 215, 235, 0.14)' : 'rgba(80, 100, 130, 0.16)',
         });
+        // key points help, but a wiggly curve with a dozen labels doesn't
+        if (a.points) g.showPoints = g.keyPoints().length <= 7;
         g.setPositionByOrigin(new Point(p.x, p.y), 'left', 'top');
+        this.makeRoom(g, a.at);
         this.register(g, a.id);
         await this.fadeIn(g);
         this.advance(g);
@@ -243,6 +274,10 @@ export class TutorHands {
         const p = this.place(a.at);
         const obj = await this.hooks.insertAnimation(a.animation, a.params, p);
         if (obj) {
+          if (this.makeRoom(obj, a.at)) {
+            this.board.canvas.requestRenderAll();
+            this.board.commit();
+          }
           this.register(obj, a.id);
           this.advance(obj);
         }

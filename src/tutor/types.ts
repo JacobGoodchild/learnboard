@@ -20,7 +20,16 @@ export type BoardAction =
   | { type: 'draw_arrow_between'; from: string; to: string; color?: string; label?: string }
   | { type: 'highlight'; target: string | Rect; style?: 'circle' | 'box' | 'underline' | 'highlight'; color?: string }
   | { type: 'sticky_note'; text: string; at?: Place; color?: string; id?: string }
-  | { type: 'plot'; expressions: string[]; at?: Place; xRange?: [number, number]; yRange?: [number, number]; id?: string }
+  | {
+      type: 'plot';
+      expressions: string[];
+      at?: Place;
+      xRange?: [number, number];
+      yRange?: [number, number];
+      /** Mark and label key points (roots, turning points, crossings), unless there are too many to read. */
+      points?: boolean;
+      id?: string;
+    }
   | { type: 'insert_animation'; animation: string; params?: Record<string, number>; at?: Place; id?: string }
   | { type: 'point_at'; target: string | Pt }
   | { type: 'focus'; target: string | Rect | 'all' }

@@ -24,7 +24,7 @@ describe('reply parser', () => {
     const steps = run(['Here is the curve.\n[plot: y = x^2', ' - 4]\n[circle]\n[animation: unit circle]\n[note: Roots at ±2]']);
     expect(steps).toEqual([
       { say: 'Here is the curve.' },
-      { action: { type: 'plot', expressions: ['y = x^2 - 4'] } },
+      { action: { type: 'plot', expressions: ['y = x^2 - 4'], points: true } },
       { action: { type: 'highlight', target: 'last', style: 'circle' } },
       { action: { type: 'insert_animation', animation: 'unit-circle' } },
       { action: { type: 'sticky_note', text: 'Roots at ±2' } },

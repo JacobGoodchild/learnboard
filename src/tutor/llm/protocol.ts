@@ -196,7 +196,7 @@ function parseCommand(body: string): BoardAction | null {
   switch (cmd) {
     case 'plot': {
       const exprs = arg.split(/;|\band\b/).map((s) => s.trim().replace(/^\$|\$$/g, '')).filter(Boolean);
-      return exprs.length ? { type: 'plot', expressions: exprs } : null;
+      return exprs.length ? { type: 'plot', expressions: exprs, points: true } : null;
     }
     case 'note':
       return arg ? { type: 'sticky_note', text: arg.replace(/\$/g, '') } : null;
