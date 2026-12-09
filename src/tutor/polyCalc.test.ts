@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { antiderivative, derivative, parsePoly, polyTex, solveEquation } from './polyCalc';
+import { antiderivative, derivative, equationFacts, parsePoly, polyTex, solveEquation } from './polyCalc';
 
 const d = (s: string) => polyTex(derivative(parsePoly(s)!));
 const i = (s: string) => polyTex(antiderivative(parsePoly(s)!));
@@ -53,5 +53,16 @@ describe('solving equations', () => {
     expect(solveEquation('x^3 = 8')).toBeNull();
     expect(solveEquation('5 = 5')).toBeNull();
     expect(solveEquation('sin(x) = 0')).toBeNull();
+  });
+});
+
+describe('equation facts for AI tutors', () => {
+  it('solves unsolved equations written in LaTeX', () => {
+    expect(equationFacts('x^{2} - 5x + 6 = 0')).toBe('x = 2 or x = 3');
+    expect(equationFacts('\\text{Solve } x^{2} + 2x - 48 = 0')).toBe('x = -8 or x = 6');
+    expect(equationFacts('\\frac{1}{2}x + 3 = 5')).toBe('x = 4');
+    expect(equationFacts('x = 5')).toBeUndefined();
+    expect(equationFacts('\\sin^2\\theta + \\cos^2\\theta = 1')).toBeUndefined();
+    expect(equationFacts('(x - 2)(x - 3) = 0')).toBeUndefined();
   });
 });

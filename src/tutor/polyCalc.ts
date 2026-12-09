@@ -1,3 +1,5 @@
+import { texToPlain } from '../math/plain';
+
 /**
  * Tiny polynomial calculus for the scripted demo tutor: "differentiate 3x^2 - 4x + 1"
  * or "integrate x^3 + 2". Whole-number powers only; coefficients can be fractions.
@@ -174,4 +176,12 @@ export function solveEquation(text: string): Solution | null {
   const x2 = (-b + Math.sqrt(D)) / (2 * a);
   lines.push(`x \\approx ${sf(x1)} \\ \\text{or}\\ x \\approx ${sf(x2)}`);
   return { lines, answer: `x ≈ ${sf(x1)} or x ≈ ${sf(x2)}`, how: 'formula' };
+}
+
+/** For an unsolved linear or quadratic equation, its exact solution (small models slip on arithmetic). */
+export function equationFacts(latex: string): string | undefined {
+  const plain = texToPlain(latex.replace(/\\(text|mathrm)\{[^}]*\}/g, ' ').replace(/\\q?quad/g, ' '));
+  if (!plain.includes('=') || /^\s*x\s*=|=\s*x\s*$/.test(plain)) return undefined;
+  const sol = solveEquation(plain);
+  return sol ? sol.answer : undefined;
 }

@@ -1,4 +1,5 @@
 import { FabricObject, Point, Rect as FabricRect } from 'fabric';
+import { equationFacts } from './polyCalc';
 import { cleanAction } from './sanitize';
 import type { Board } from '../board/board';
 import { GraphObject, InkStroke, LineShape, MathObject, StickyNote, EmbedObject } from '../board/objects';
@@ -397,7 +398,10 @@ export class TutorHands {
       const r = this.rectOf(o);
       let content: string | undefined;
       let facts: string | undefined;
-      if (o instanceof MathObject) content = o.latex;
+      if (o instanceof MathObject) {
+        content = o.latex;
+        facts = equationFacts(o.latex);
+      }
       else if (o instanceof GraphObject) {
         content = o.fns.map((f) => f.expr).join('; ') || 'axes';
         facts = graphFacts(o);

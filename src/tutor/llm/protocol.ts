@@ -38,7 +38,7 @@ export function describeBoard(b: BoardSummary): string {
   const mine = b.items.filter((i) => i.author === 'user');
   const tutor = b.items.filter((i) => i.author === 'tutor');
   const describe = (i: BoardSummary['items'][number]) => {
-    if (i.kind === 'math') return `maths: ${i.content}`;
+    if (i.kind === 'math') return `maths: ${i.content}${i.facts ? ` (solved exactly: ${i.facts})` : ''}`;
     if (i.kind === 'graph') return `graph: ${i.content}${i.facts ? ` (worked out exactly: ${i.facts})` : ''}`;
     if (i.kind === 'text' || i.kind === 'sticky') return `text: "${(i.content ?? '').slice(0, 120)}"`;
     if (i.kind === 'embed') return `animation: ${i.content}`;
