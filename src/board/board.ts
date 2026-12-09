@@ -1200,8 +1200,10 @@ export class Board extends Emitter<BoardEvents> {
     let dy = 0;
     if (b.x < v.x + margin) dx = b.x - margin - v.x;
     else if (b.x + b.w > v.x + v.w - margin) dx = Math.min(b.x + b.w + margin - (v.x + v.w), b.x - margin - v.x);
+    // more room at the bottom: captions and the page strip sit over the board there
+    const bottom = Math.min(130, this.canvas.height * 0.2) / this.canvas.getZoom();
     if (b.y < v.y + margin) dy = b.y - margin - v.y;
-    else if (b.y + b.h > v.y + v.h - margin) dy = Math.min(b.y + b.h + margin - (v.y + v.h), b.y - margin - v.y);
+    else if (b.y + b.h > v.y + v.h - bottom) dy = Math.min(b.y + b.h + bottom - (v.y + v.h), b.y - margin - v.y);
     if (!dx && !dy) return;
     const vpt = [...this.canvas.viewportTransform] as TMat2D;
     const z = vpt[0];

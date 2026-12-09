@@ -6,6 +6,7 @@ import { h, icon, clear } from './dom';
 export class ChatPanel {
   el: HTMLElement;
   private log: HTMLElement;
+  private stick = true;
   private input: HTMLTextAreaElement;
   private suggestions: HTMLElement;
   open = false;
@@ -15,6 +16,14 @@ export class ChatPanel {
 
   constructor() {
     this.log = h('div', { class: 'chat-log', role: 'log', 'aria-live': 'polite' });
+    // Stay pinned to the newest message while it grows or the panel shrinks (suggestion chips,
+    // maths finishing rendering), unless the student has scrolled up to read something.
+    this.log.addEventListener('scroll', () => {
+      this.stick = this.log.scrollHeight - this.log.scrollTop - this.log.clientHeight < 48;
+    }, { passive: true });
+    const pin = () => { if (this.stick) this.log.scrollTop = this.log.scrollHeight; };
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(pin).observe(this.log);
+    new MutationObserver(pin).observe(this.log, { childList: true, subtree: true, characterData: true });
     this.input = h('textarea', {
       rows: 1,
       placeholder: 'Message the tutor…',
@@ -75,6 +84,7 @@ export class ChatPanel {
       return;
     }
     for (const m of messages) this.log.append(this.renderMsg(m));
+    this.stick = true;
     this.log.scrollTop = this.log.scrollHeight;
   }
 
@@ -82,7 +92,8 @@ export class ChatPanel {
     this.log.querySelector('.chat-empty')?.remove();
     const el = this.renderMsg(m);
     this.log.append(el);
-    this.log.scrollTop = this.log.scrollHeight;
+    if (m.role === 'user') this.stick = true;
+    if (this.stick) this.log.scrollTop = this.log.scrollHeight;
     return el;
   }
 
@@ -90,7 +101,7 @@ export class ChatPanel {
   update(el: HTMLElement, text: string) {
     const t = el.querySelector('.text');
     if (t) t.innerHTML = richText(text);
-    this.log.scrollTop = this.log.scrollHeight;
+    if (this.stick) this.log.scrollTop = this.log.scrollHeight;
   }
 
   private renderMsg(m: ChatMessage) {
