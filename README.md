@@ -128,6 +128,11 @@ so a confused brain can't break the board.
 - **The in-browser AI needs a reasonably modern graphics chip** (WebGPU, in recent Chrome, Edge or
   Safari). On older or low-power machines it may be slow or not offered. Running a model with Ollama
   on the same computer is the fallback.
+- **Spoken maths follows fixed phrases**, not AI. It handles school and A-level maths said in the
+  usual way, but unusual wording can come out wrong; you can always say "undo" or edit the maths.
+  Logs with a base, modulus signs, subscripts and matrices aren't understood yet.
+- **Instant maths guesses** from the shape of your writing, so a quick x can look like another
+  letter, and very messy writing may not convert. Words and drawings are left as handwriting.
 - **Small AI models can slip up on maths.** For graphs and equations on the board, the room works out
   the key facts exactly and hands them to the model, but it's still worth checking its working.
 - **The demo tutor follows a script.** It understands set phrases ("solve …", "differentiate …",
