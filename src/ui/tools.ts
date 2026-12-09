@@ -27,12 +27,13 @@ import {
   Type,
   WandSparkles,
   Zap,
+  ClipboardCopy,
 } from 'lucide';
 import type { Board, Tool } from '../board/board';
 import { InkStroke, MathObject, GraphObject, EmbedObject } from '../board/objects';
 import { inkColorFor } from '../board/paper';
 import { h, icon, clear, modKey } from './dom';
-import { menu, popover } from './overlays';
+import { menu, popover, toast } from './overlays';
 
 export const PEN_COLORS = ['ink', '#d6453d', '#2f6fd6', '#2f9a5a', '#e07b28', '#7c4dd6'];
 export const HIGHLIGHT_COLORS = ['#facc15', '#4ade80', '#f472b6', '#60a5fa', '#fb923c'];
@@ -274,6 +275,12 @@ export function buildOptionsBar(board: Board, actions: RailActions) {
       if (single instanceof MathObject) {
         bar.append(btn('Edit maths', Pencil, () => board.emit('editMath', single)));
         if (plottable(single.latex)) bar.append(btn('Plot', ChartSpline, () => actions.openGraph(single.latex), 'Draw the graph of this equation'));
+        bar.append(iconBtn('Copy LaTeX', ClipboardCopy, () => {
+          navigator.clipboard.writeText(single.latex).then(
+            () => toast('LaTeX copied'),
+            () => toast("Couldn't copy. Use Edit maths and copy it from there."),
+          );
+        }));
         bar.append(sep());
       }
       if (single instanceof GraphObject) bar.append(btn('Edit graph', Pencil, () => board.emit('editGraph', single)), sep());
