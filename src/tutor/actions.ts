@@ -96,7 +96,16 @@ export class TutorHands {
     if (id) this.ids.set(id, o);
   }
 
+  /** If the view follows the tutor, glide to where something is about to appear, before it's written. */
+  private bringIntoView(o: FabricObject) {
+    if (!(this.hooks.follow?.() ?? true)) return;
+    o.setCoords();
+    const r = this.rectOf(o);
+    this.board.ensureVisible({ x: r.x, y: r.y, w: r.w, h: r.h + 40 });
+  }
+
   private async fadeIn(o: FabricObject) {
+    this.bringIntoView(o);
     const target = o.opacity ?? 1;
     o.opacity = 0;
     this.board.canvas.add(o);
@@ -112,6 +121,7 @@ export class TutorHands {
   private async writeIn(o: FabricObject) {
     const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) return this.fadeIn(o);
+    this.bringIntoView(o);
     const w = o.width ?? 0;
     const hh = o.height ?? 0;
     const clip = new FabricRect({ left: -w / 2, top: -hh / 2, width: 0, height: hh, originX: 'left', originY: 'top' });
