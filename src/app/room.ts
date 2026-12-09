@@ -280,6 +280,7 @@ export class Room {
           else await autoMath.enable();
           this.board.setStyle({}); // redraw the options bar
         },
+        convertAll: () => void autoMath.convertAll(),
       },
       askAbout: () => void this.askAboutSelection(),
     };
@@ -891,6 +892,7 @@ export class Room {
         b.commit();
         return toast('Removed', { ms: 4000, action: { label: 'Undo', run: () => void b.undo() } });
       }
+      case 'convertAll': await this.autoMath.convertAll(); return;
       case 'instantOn': await this.autoMath.enable(); b.setStyle({}); return;
       case 'instantOff': this.autoMath.disable(); b.setStyle({}); return done('Instant maths is off');
       case 'mathsEditor': return openMathEditor(b);
@@ -1131,6 +1133,7 @@ export class Room {
       ['Zoom', '“zoom in” / “zoom out” / “show everything”'],
       ['Tools and colours', '“eraser” / “pen” / “red pen”'],
       ['Handwriting to typed maths', '“turn on instant maths”'],
+      ['Convert what you\'ve written', '“convert my writing”'],
     ];
     const grid = (list: [string, string][], kbd: boolean) =>
       h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:4px 28px' },

@@ -4,6 +4,7 @@ import { InkStroke, MathObject } from '../board/objects';
 import { settings } from '../core/settings';
 import { toast } from '../ui/overlays';
 import { ensureReader, rasterizeStrokes } from './convert';
+import { groupIntoLines } from './lines';
 
 /**
  * "Instant maths": when the student stops writing for a moment, the handwriting they just did is
@@ -169,6 +170,47 @@ export function setupAutoMath(board: Board) {
       settings.set('autoMath', true);
       toast('Instant maths is on: write with the pen and pause, and it turns into typed maths.', { ms: 6000 });
       return true;
+    },
+    /**
+     * Turn all the handwriting on this page into typed maths, a line at a time: for writing done
+     * before Instant maths was on. Words, drawings and notes on graphs are left as they are.
+     */
+    async convertAll(): Promise<number> {
+      const reader = await ensureReader(true);
+      if (!reader) return 0;
+      const objs = board.canvas.getObjects();
+      const ink = objs.filter((o): o is InkStroke => o instanceof InkStroke && !o.highlighter);
+      if (!ink.length) {
+        toast('There is no handwriting on this page to convert.');
+        return 0;
+      }
+      const others = objs.filter((o) => !(o instanceof InkStroke) && o.kind !== 'sticky' && o.kind !== 'text').map(box);
+      const lines = groupIntoLines(ink, (s) => {
+        const b = box(s);
+        return { x: b.left, y: b.top, w: b.width, h: b.height };
+      });
+      const t = toast(`Reading your writing… (0 of ${lines.length})`, { ms: 600000 });
+      let done = 0;
+      busy = true;
+      try {
+        for (const [i, strokes] of lines.entries()) {
+          t.firstChild!.textContent = `Reading your writing… (${i + 1} of ${lines.length})`;
+          if (!looksLikeWriting(strokes.map(box), others)) continue;
+          const latex = (await reader.recognize(rasterizeStrokes(strokes))).trim();
+          if (!latex || looksLikeWords(latex) || !strokes.every((s) => board.canvas.getObjects().includes(s))) continue;
+          last = null; // each line stands on its own
+          told = true;
+          await replace(strokes, latex);
+          done++;
+        }
+      } finally {
+        busy = false;
+        t.remove();
+      }
+      toast(done
+        ? `Turned ${done} line${done === 1 ? '' : 's'} into typed maths. Press Undo to step back a line at a time.`
+        : "I couldn't find any maths to convert. Words and drawings are left as they are.", { ms: 4500 });
+      return done;
     },
     disable() {
       clearTimeout(timer);

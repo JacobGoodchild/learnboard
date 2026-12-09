@@ -13,6 +13,10 @@ describe('spoken board commands', () => {
     expect(voiceCommand('red pen')).toEqual({ do: 'colour', colour: '#d6453d', label: 'red' });
     expect(voiceCommand('switch to blue')).toEqual({ do: 'colour', colour: '#2f6fd6', label: 'blue' });
     expect(voiceCommand('turn on instant maths')).toEqual({ do: 'instantOn' });
+    expect(voiceCommand('convert my writing')).toEqual({ do: 'convertAll' });
+    expect(voiceCommand('make it all into maths')).toEqual({ do: 'convertAll' });
+    expect(voiceCommand('convert 5 metres to centimetres')).toBeNull();
+    expect(voiceCommand('type up my working')).toEqual({ do: 'convertAll' });
     expect(voiceCommand('instant maths off')).toEqual({ do: 'instantOff' });
   });
 

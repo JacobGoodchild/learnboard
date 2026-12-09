@@ -5,7 +5,7 @@
  */
 
 export type VoiceCommand =
-  | { do: 'undo' | 'redo' | 'newPage' | 'nextPage' | 'prevPage' | 'zoomIn' | 'zoomOut' | 'fit' | 'removeLast' | 'instantOn' | 'instantOff' | 'mathsEditor' | 'dictateOn' | 'dictateOff' }
+  | { do: 'undo' | 'redo' | 'newPage' | 'nextPage' | 'prevPage' | 'zoomIn' | 'zoomOut' | 'fit' | 'removeLast' | 'convertAll' | 'instantOn' | 'instantOff' | 'mathsEditor' | 'dictateOn' | 'dictateOff' }
   | { do: 'tool'; tool: 'pen' | 'highlighter' | 'eraser' | 'select' | 'hand' | 'text' | 'laser' }
   | { do: 'colour'; colour: string; label: string };
 
@@ -31,6 +31,7 @@ export function voiceCommand(said: string): VoiceCommand | null {
   if (/^(zoom out|smaller|make it smaller)$/.test(t)) return { do: 'zoomOut' };
   if (/^(show (?:me )?everything|fit (?:to )?(?:the )?(?:screen|page)|zoom to fit)$/.test(t)) return { do: 'fit' };
   if (/^(rub (?:that|it) out|delete (?:that|it)|remove (?:that|it)|erase (?:that|it)|get rid of (?:that|it)|scrap that)$/.test(t)) return { do: 'removeLast' };
+  if (/^(?:convert|type up|tidy up|make) (?:all )?(?:my |the )?(?:writing|handwriting|working|page|everything|it all)(?: (?:into|to) (?:typed )?maths)?$/.test(t)) return { do: 'convertAll' };
   if (/^(?:turn on |switch on )?instant maths(?: on)?$/.test(t)) return { do: 'instantOn' };
   if (/^(?:turn off |switch off )instant maths$|^instant maths off$/.test(t)) return { do: 'instantOff' };
   if (/^(?:start (?:writing|dictating|dictation)|dictate|dictation on|write what i say)$/.test(t)) return { do: 'dictateOn' };

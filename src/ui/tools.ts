@@ -26,6 +26,7 @@ import {
   Triangle,
   Type,
   WandSparkles,
+  ScanText,
   Zap,
   ClipboardCopy,
   MessageCircleQuestion,
@@ -78,7 +79,7 @@ export interface RailActions {
   openAnimations: () => void;
   convertInk: () => void;
   /** Instant maths: is it on, and switch it. */
-  autoMath: { on: () => boolean; toggle: () => void };
+  autoMath: { on: () => boolean; toggle: () => void; convertAll: () => void };
   askAbout: () => void;
 }
 
@@ -236,6 +237,14 @@ export function buildOptionsBar(board: Board, actions: RailActions) {
           'data-tip-pos': 'bottom',
           onclick: () => actions.autoMath.toggle(),
         }, icon(WandSparkles, 17), 'Instant maths'),
+        h('button', {
+          class: 'btn ghost icon',
+          style: 'height:32px;width:32px',
+          'aria-label': 'Turn all the handwriting on this page into typed maths',
+          'data-tip': 'Turn all the handwriting on this page into typed maths',
+          'data-tip-pos': 'bottom',
+          onclick: () => actions.autoMath.convertAll(),
+        }, icon(ScanText, 17)),
       );
     } else if (t === 'highlighter') {
       bar.append(
