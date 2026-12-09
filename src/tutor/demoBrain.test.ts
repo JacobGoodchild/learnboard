@@ -173,3 +173,16 @@ describe('demo tutor: Ask tutor about a selected equation', () => {
     expect(chips).toEqual(['Differentiate 3x^2 - 4x', 'Integrate 3x^2 - 4x', 'Plot y = 3x^2 - 4x']);
   });
 });
+
+describe('demo tutor algebra', () => {
+  it('expands and factorises with working', async () => {
+    const brain = createDemoBrain();
+    const tex = (st: TutorStep[]) => st.flatMap((s) => ('action' in s && s.action.type === 'write_latex' ? [s.action.latex] : []));
+    const e = await turn(brain, 'Expand (x + 3)(x - 2)');
+    expect(tex(e).at(-1)).toBe('= x^{2} + x - 6');
+    const chips = e.flatMap((s) => ('suggest' in s ? s.suggest : []));
+    expect(chips[1]).toBe('Factorise x^2 + x - 6');
+    expect(tex(await turn(brain, chips[1])).at(-1)).toBe('= (x + 3)(x - 2)');
+    expect(said(await turn(brain, 'factorise x^2 + x + 1'))).toMatch(/doesn't factorise/);
+  });
+});

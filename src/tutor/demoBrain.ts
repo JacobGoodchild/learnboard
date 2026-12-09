@@ -1,6 +1,7 @@
 import { TOPICS, makeQuestion, topicFromText, topicLabel, type Question, type TopicId } from './practice';
 import { findFormulas } from '../math/formulas';
 import { solveSimultaneous } from './simultaneous';
+import { expand, factorise } from './algebra';
 import { antiderivative, derivative, parsePoly, plainFromTex, polyTex, solveEquation, steps, type Solution } from './polyCalc';
 import type { TutorBrain, TutorInput, TutorStep } from './types';
 
@@ -349,6 +350,36 @@ export function createDemoBrain(): TutorBrain {
       if (sol) {
         yield* solving(sol, covered);
         return;
+      }
+      const alg = /^(?:please |can you |could you |now |help me )?(expand|multiply out|factori[sz]e|factor)\s+(?:the\s+)?(?:brackets\s+|expression\s+)?(.+)$/.exec(t);
+      if (alg) {
+        const what = alg[2].replace(/^\$|\$$/g, '');
+        if (/^(expand|multiply)/.test(alg[1])) {
+          const w = expand(what);
+          if (w) {
+            covered.push(`expanded $${w.lines[0]}$`);
+            yield { say: 'Multiply every term in the first bracket by every term in the second, then collect like terms.' };
+            for (const [i, line] of w.lines.entries()) yield { action: { type: 'write_latex', latex: line, ...(i === w.lines.length - 1 ? { color: '#2f9a5a' } : {}) } };
+            yield { say: `So it's $${w.result}$.` };
+            yield { suggest: ['Give me an expanding brackets question', `Factorise ${w.result.replace(/[{}]/g, '')}`] };
+            return;
+          }
+        } else {
+          const w = factorise(what);
+          if (w) {
+            covered.push(`factorised $${w.lines[0]}$`);
+            yield { say: 'Take out any common factor first. Then look for two numbers that multiply to the last term and add to the middle one.' };
+            for (const [i, line] of w.lines.entries()) yield { action: { type: 'write_latex', latex: line, ...(i === w.lines.length - 1 ? { color: '#2f9a5a' } : {}) } };
+            yield { say: `So it's $${w.result}$. You can check by expanding it again.` };
+            yield { suggest: [`Expand ${w.result.replace(/[{}]/g, '')}`, 'Give me a quadratic question'] };
+            return;
+          }
+          if (parsePoly(what)) {
+            yield { say: "That one doesn't factorise with whole numbers. To find where it equals zero, use the quadratic formula instead." };
+            yield { suggest: [`Solve ${what} = 0`] };
+            return;
+          }
+        }
       }
       if (calc) {
         const ok = yield* calculus(/^(differentiate|find the derivative|derivative)|dy\/dx|gradient/.test(calc[1]) ? 'd' : 'i', input.text.slice(input.text.length - calc[2].length), covered);
