@@ -33,3 +33,15 @@ describe('graph key points', () => {
     expect(nice(-0)).toBe('0');
   });
 });
+
+describe('nice numbers', () => {
+  it('keeps short exact decimals and rounds the rest', () => {
+    expect(nice(-3.125)).toBe('−3.125');
+    expect(nice(2.5)).toBe('2.5');
+    expect(nice(4)).toBe('4');
+    expect(nice(-0.0000001)).toBe('0');
+    expect(nice(Math.SQRT2)).toBe('1.41');
+    expect(nice(-2.345678)).toBe('−2.35');
+    expect(nice(1 / 3)).toBe('0.33');
+  });
+});

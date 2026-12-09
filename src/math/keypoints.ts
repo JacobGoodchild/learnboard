@@ -71,7 +71,10 @@ export function turningPoints(f: Fn, lo: number, hi: number): number[] {
 
 /** Round for display: whole numbers stay whole, otherwise 2 decimal places. */
 export function nice(v: number): string {
-  const r = Math.abs(v - Math.round(v)) < 1e-6 ? Math.round(v) : Math.round(v * 100) / 100;
+  // whole numbers and short exact decimals (like -3.125) in full, anything else to 2 d.p.
+  const exact = [0, 1, 2, 3].find((d) => Math.abs(v * 10 ** d - Math.round(v * 10 ** d)) < 1e-6 * 10 ** d);
+  const d = exact ?? 2;
+  const r = Math.sign(v) * Math.round(Math.abs(v) * 10 ** d) / 10 ** d;
   return (Object.is(r, -0) ? 0 : r).toString().replace('-', '−');
 }
 

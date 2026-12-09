@@ -409,7 +409,7 @@ button {
   }
 }
 
-@media (max-height: 700px) and (min-width: 521px) {
+@media (max-height: 740px) and (min-width: 521px) {
   /* short screens: the rail takes the full height and the zoom controls sit beside it */
   .toolrail.toolrail {
     top: 50%;
