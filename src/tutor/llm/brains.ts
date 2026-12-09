@@ -173,12 +173,19 @@ export function createOllamaBrain(url: string, model: string, sendPicture: boole
       const png = await input.snapshot();
       messages[messages.length - 1].images = [png.replace(/^data:image\/\w+;base64,/, '')];
     }
-    const r = await fetch(base + '/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, messages, stream: true, think: false, options: { temperature: 0.6, num_predict: 500 } }),
-      signal: input.signal,
-    });
+    const send = (think: boolean) =>
+      fetch(base + '/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model, messages, stream: true, ...(think ? { think: false } : {}), options: { temperature: 0.6, num_predict: 500 } }),
+        signal: input.signal,
+      });
+    let r = await send(true);
+    // some models and older Ollama versions don't know the "think" switch: ask again without it
+    if (r.status === 400) {
+      const why = await r.clone().text().catch(() => '');
+      if (/think/i.test(why)) r = await send(false);
+    }
     if (!r.ok || !r.body) throw new Error(`Ollama answered ${r.status}: ${await r.text().catch(() => '')}`);
     const reader = r.body.getReader();
     const dec = new TextDecoder();

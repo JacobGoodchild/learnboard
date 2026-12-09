@@ -67,7 +67,7 @@ To use Ollama, the site needs permission to talk to it. Start Ollama with the si
 OLLAMA_ORIGINS=https://jacobgoodchild.github.io ollama serve
 ```
 
-then pull a model (`ollama pull qwen2.5:7b`, Apache 2.0 licence) and press **Connect** in Settings.
+then pull a model (`ollama pull qwen3:4b`, Apache 2.0 licence; `qwen3:8b` if you have 16 GB of memory) and press **Connect** in Settings.
 If you choose a different model, check its licence allows your use. If the browser asks whether the
 site may use devices on your local network, choose Allow (that's how it reaches Ollama). Use Chrome,
 Edge or Firefox for this: Safari may refuse.

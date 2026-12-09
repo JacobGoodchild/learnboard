@@ -53,7 +53,7 @@ const DEFAULTS: Settings = {
   brain: 'demo',
   webllmModel: 'Qwen3-1.7B-q4f16_1-MLC',
   ollamaUrl: 'http://localhost:11434',
-  ollamaModel: 'qwen2.5:7b',
+  ollamaModel: 'qwen3:4b',
   tutorSeesBoard: false,
   tutorReadsInk: true,
   followTutor: true,

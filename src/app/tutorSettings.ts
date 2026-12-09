@@ -4,6 +4,7 @@ import { brainManager, type LoadState } from '../tutor/llm/manager';
 import { h, clear } from '../ui/dom';
 import { confirmDialog, toast } from '../ui/overlays';
 import type { Room } from './room';
+import { ollamaGuide } from './ollamaGuide';
 
 const SITE_ORIGIN = typeof location !== 'undefined' ? location.origin : 'https://jacobgoodchild.github.io';
 
@@ -130,12 +131,10 @@ export function tutorSettingsSection(el: HTMLElement, room: Room) {
     const pic = h('label', { class: 'check' },
       h('input', { type: 'checkbox', checked: settings.get('tutorSeesBoard'), onchange: (e: Event) => settings.set('tutorSeesBoard', (e.target as HTMLInputElement).checked) }),
       h('span', null, 'Let the tutor see a picture of the board', h('span', { class: 'help' }, 'Only for models that understand images (for example qwen2.5vl or gemma3). Then it can read your handwriting too.')));
-    const steps = h('ol', { style: 'margin:8px 0 0;padding-left:20px;font-size:13.5px;line-height:1.6;color:var(--text-2)' },
-      h('li', null, 'Install Ollama from ollama.com (free).'),
-      h('li', null, 'In a terminal, get a model: ', h('code', null, 'ollama pull qwen2.5:7b')),
-      h('li', null, 'Let this website talk to Ollama by setting OLLAMA_ORIGINS to ', h('code', null, SITE_ORIGIN), ', then restart Ollama. On a Mac: ', h('code', null, `launchctl setenv OLLAMA_ORIGINS "${SITE_ORIGIN}"`), '. On Windows: add it under “Edit environment variables for your account”.'),
-      h('li', null, 'Press Connect. If your browser asks to let this site use devices on your local network, choose Allow: that is how it reaches Ollama on your computer.'),
-      h('li', null, 'Safari may refuse to reach Ollama from a website. If so, use Chrome, Edge or Firefox.'));
+    const steps = ollamaGuide(SITE_ORIGIN, (m) => {
+      model.value = m;
+      settings.set('ollamaModel', m);
+    });
     box.append(
       h('div', { class: 'row', style: 'gap:10px' },
         h('div', { class: 'field', style: 'margin:0' }, h('label', null, 'Ollama address'), url),
@@ -147,7 +146,7 @@ export function tutorSettingsSection(el: HTMLElement, room: Room) {
         brainManager.connectOllama().catch(() => {});
       } }, 'Connect'),
       status,
-      h('details', { style: 'margin-top:10px' }, h('summary', { style: 'cursor:pointer;font-weight:600;font-size:13.5px' }, 'How to set up Ollama'), steps),
+      h('details', { style: 'margin-top:10px' }, h('summary', { style: 'cursor:pointer;font-weight:600;font-size:13.5px' }, 'How to set up Ollama (step by step)'), steps),
     );
     return box;
   };
