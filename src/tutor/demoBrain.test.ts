@@ -118,3 +118,17 @@ describe('demo tutor formula lookup', () => {
     expect(said(await turn(brain, 'what is pythagoras'))).toMatch(/Pythagoras' theorem/);
   });
 });
+
+describe('demo tutor solving', () => {
+  it('solves equations step by step', async () => {
+    const brain = createDemoBrain();
+    const tex = (st: TutorStep[]) => st.flatMap((s) => ('action' in s && s.action.type === 'write_latex' ? [s.action.latex] : []));
+    const r = await turn(brain, 'Solve x^2 - 5x + 6 = 0');
+    expect(tex(r)).toContain('(x - 2)(x - 3) = 0');
+    expect(said(r)).toMatch(/x = 2 or x = 3/);
+    expect(said(await turn(brain, 'solve 3x + 5 = 20'))).toMatch(/x = 5/);
+    // while a practice question is on the go, "solve …" is a request, not an answer
+    await turn(brain, 'give me a fractions question');
+    expect(said(await turn(brain, 'solve 2x = 7'))).toMatch(/x = 7\/2/);
+  });
+});

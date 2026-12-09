@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { antiderivative, derivative, parsePoly, polyTex } from './polyCalc';
+import { antiderivative, derivative, parsePoly, polyTex, solveEquation } from './polyCalc';
 
 const d = (s: string) => polyTex(derivative(parsePoly(s)!));
 const i = (s: string) => polyTex(antiderivative(parsePoly(s)!));
@@ -25,5 +25,33 @@ describe('polynomial calculus', () => {
     expect(i('2x')).toBe('x^{2}');
     expect(i('x^3 + 2')).toBe('\\frac{1}{4}x^{4} + 2x');
     expect(i('-3x^2')).toBe('-x^{3}');
+  });
+});
+
+describe('solving equations', () => {
+  it('solves linear equations', () => {
+    expect(solveEquation('solve 3x + 5 = 20')).toMatchObject({ answer: 'x = 5', lines: ['3x + 5 = 20', '3x = 15', 'x = 5'] });
+    expect(solveEquation('2x - 1 = x + 4')!.answer).toBe('x = 5');
+    expect(solveEquation('4x = 6')!.answer).toBe('x = 3/2');
+  });
+  it('factorises when the roots are nice', () => {
+    const s = solveEquation('x^2 - 5x + 6 = 0')!;
+    expect(s.how).toBe('factorise');
+    expect(s.lines).toContain('(x - 2)(x - 3) = 0');
+    expect(s.answer).toBe('x = 2 or x = 3');
+    expect(solveEquation('2x^2 + x - 3 = 0')!.lines).toContain('(2x + 3)(x - 1) = 0');
+    expect(solveEquation('x^2 = 9')!.answer).toBe('x = -3 or x = 3');
+    expect(solveEquation('x^2 - 6x + 9 = 0')!.how).toBe('repeated');
+  });
+  it('uses the formula otherwise, and spots no real roots', () => {
+    const s = solveEquation('x^2 - 2x - 1 = 0')!;
+    expect(s.how).toBe('formula');
+    expect(s.answer).toBe('x ≈ -0.4142 or x ≈ 2.414');
+    expect(solveEquation('x^2 + 1 = 0')!.how).toBe('none');
+  });
+  it('refuses what it cannot do', () => {
+    expect(solveEquation('x^3 = 8')).toBeNull();
+    expect(solveEquation('5 = 5')).toBeNull();
+    expect(solveEquation('sin(x) = 0')).toBeNull();
   });
 });

@@ -57,7 +57,7 @@ Pick one in **Settings → Tutor**. The site works fully without any AI.
 
 | Brain | What it is | Where it runs |
 | --- | --- | --- |
-| Demo tutor | A scripted lesson (completing the square, unit circle) plus endless practice questions (linear equations, expanding brackets, fractions, indices, quadratics, differentiation, integration, simultaneous equations, turning points, SUVAT) with hints, worked solutions and automatic marking of typed or handwritten answers. It can also differentiate or integrate a polynomial step by step ("differentiate 3x^2 - 4x + 1") and look up formulas ("what's the cosine rule?") | Your browser |
+| Demo tutor | A scripted lesson (completing the square, unit circle) plus endless practice questions (linear equations, expanding brackets, fractions, indices, quadratics, differentiation, integration, simultaneous equations, turning points, SUVAT) with hints, worked solutions and automatic marking of typed or handwritten answers. It can also solve linear and quadratic equations ("solve x^2 - 5x + 6 = 0"), differentiate or integrate a polynomial step by step ("differentiate 3x^2 - 4x + 1") and look up formulas ("what's the cosine rule?") | Your browser |
 | In-browser AI | Small open models (Qwen3 0.6B / 1.7B / 4B, Qwen2.5 1.5B — Apache-2.0; Phi-3.5 mini — MIT) run with WebLLM. Needs a browser with WebGPU (recent Chrome or Edge). Downloads once (0.4–2.3 GB, shown before you agree) | Your graphics card |
 | Ollama | Talks to a model you run yourself with [Ollama](https://ollama.com) | Your computer |
 

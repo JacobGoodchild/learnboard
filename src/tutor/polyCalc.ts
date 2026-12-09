@@ -89,3 +89,89 @@ export function steps(terms: Term[], op: 'd' | 'i'): string[] {
     return `${polyTex([t])} \\;\\to\\; ${polyTex(out)}`;
   });
 }
+
+/* ---------------- solving linear and quadratic equations ---------------- */
+
+const lcm = (a: number, b: number) => (a / gcd(a, b)) * b;
+
+function fracTex(n: number, d = 1): string {
+  const f = frac(n, d);
+  if (f.d === 1) return String(f.n);
+  return `${f.n < 0 ? '-' : ''}\\frac{${Math.abs(f.n)}}{${f.d}}`;
+}
+
+function fracSaid(n: number, d = 1): string {
+  const f = frac(n, d);
+  return f.d === 1 ? String(f.n) : `${f.n}/${f.d}`;
+}
+
+const sf = (v: number) => String(Number(v.toPrecision(4)));
+
+export interface Solution {
+  lines: string[];
+  /** Plain words, e.g. "x = 2 or x = 3". */
+  answer: string;
+  how: 'linear' | 'factorise' | 'formula' | 'none' | 'repeated';
+}
+
+/** Solve a linear or quadratic equation in x, showing the steps. Null if it isn't one. */
+export function solveEquation(text: string): Solution | null {
+  const sides = text.replace(/^\s*solve\s*/i, '').replace(/\s*(for x)?[.?!]*\s*$/i, '').split('=');
+  if (sides.length > 2 || !sides[0].trim()) return null;
+  const L = parsePoly(sides[0]);
+  const R = sides.length === 2 ? parsePoly(sides[1]) : [];
+  if (!L || !R) return null;
+  let P = combine([...L, ...R.map((t) => ({ c: frac(-t.c.n, t.c.d), p: t.p }))]);
+  const deg = Math.max(-1, ...P.map((t) => t.p));
+  if (deg < 1 || deg > 2) return null;
+  // whole-number coefficients and a positive leading term
+  const den = P.reduce((m, t) => lcm(m, t.c.d), 1);
+  const lead = P[0].c.n < 0 ? -1 : 1;
+  P = P.map((t) => ({ c: frac((lead * t.c.n * den) / t.c.d), p: t.p }));
+  const co = (p: number) => P.find((t) => t.p === p)?.c.n ?? 0;
+  const original = `${polyTex(L)} = ${polyTex(R)}`;
+  const lines = [original];
+  if (deg === 1) {
+    const a = co(1);
+    const b = co(0);
+    const step = `${polyTex([{ c: frac(a), p: 1 }])} = ${-b}`;
+    if (step !== original) lines.push(step);
+    lines.push(`x = ${fracTex(-b, a)}`);
+    return { lines, answer: `x = ${fracSaid(-b, a)}`, how: 'linear' };
+  }
+  const a = co(2);
+  const b = co(1);
+  const c = co(0);
+  const zero = `${polyTex(P)} = 0`;
+  if (zero !== original) lines.push(zero);
+  const D = b * b - 4 * a * c;
+  if (D < 0) {
+    lines.push(`b^2 - 4ac = ${D} < 0`);
+    return { lines, answer: 'no real solutions', how: 'none' };
+  }
+  const s = Math.round(Math.sqrt(D));
+  if (s * s === D) {
+    // rational roots: factorise
+    // smaller root first (a is positive here)
+    const r1 = frac(-b - s, 2 * a);
+    const r2 = frac(-b + s, 2 * a);
+    const bracket = (r: Frac) => {
+      // (d x - n) for root n/d
+      const lin = polyTex([{ c: frac(r.d), p: 1 }, { c: frac(-r.n), p: 0 }]);
+      return `(${lin})`;
+    };
+    const k = a / (r1.d * r2.d);
+    const kTex = k === 1 ? '' : k === -1 ? '-' : String(k);
+    if (D === 0) {
+      lines.push(`${kTex}${bracket(r1)}^2 = 0`, `x = ${fracTex(r1.n, r1.d)}`);
+      return { lines, answer: `x = ${fracSaid(r1.n, r1.d)} (a repeated root)`, how: 'repeated' };
+    }
+    lines.push(`${kTex}${bracket(r1)}${bracket(r2)} = 0`, `x = ${fracTex(r1.n, r1.d)} \\ \\text{or}\\ x = ${fracTex(r2.n, r2.d)}`);
+    return { lines, answer: `x = ${fracSaid(r1.n, r1.d)} or x = ${fracSaid(r2.n, r2.d)}`, how: 'factorise' };
+  }
+  lines.push(`x = \\frac{${-b} \\pm \\sqrt{${D}}}{${2 * a}}`);
+  const x1 = (-b - Math.sqrt(D)) / (2 * a);
+  const x2 = (-b + Math.sqrt(D)) / (2 * a);
+  lines.push(`x \\approx ${sf(x1)} \\ \\text{or}\\ x \\approx ${sf(x2)}`);
+  return { lines, answer: `x ≈ ${sf(x1)} or x ≈ ${sf(x2)}`, how: 'formula' };
+}
