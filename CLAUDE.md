@@ -95,7 +95,7 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
   writing" (autoMath.convertAll), ink dims while being read, "Check my answer" chip after a converted
   line with "=" (ChatPanel.addSuggestion), spoken maths: all squared, degrees, percent of, fractions in
   words, sums, limits, to the half, inverse trig, x bar, P(A|B), full quadratic formula; "read it out";
-  options bar edge fade on phones. Session ended ~12:05; all wake-ups deleted.
+  options bar edge fade on phones. Session ended ~11:45; all wake-ups deleted.
 
 ## Next
 - (idea) equationFacts could also use solveWithBrackets so the AI gets exact answers for bracket equations.
