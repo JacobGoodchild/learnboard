@@ -1,4 +1,4 @@
-import { makeQuestion, topicFromText, type Question, type TopicId } from './practice';
+import { TOPICS, makeQuestion, topicFromText, type Question, type TopicId } from './practice';
 import type { TutorBrain, TutorInput, TutorStep } from './types';
 
 /**
@@ -69,6 +69,7 @@ const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
 class Practice {
   current: Question | null = null;
   lastSolution: Question | null = null;
+  readonly stats = { asked: 0, right: 0, firstTry: 0, topics: new Set<string>() };
   private lastTopic: TopicId | null = null;
   private tries = 0;
 
@@ -78,6 +79,8 @@ class Practice {
     const first = !this.lastTopic;
     this.current = q;
     this.lastTopic = q.topic;
+    this.stats.asked++;
+    this.stats.topics.add(TOPICS.find((t) => t.id === q.topic)!.name.toLowerCase());
     this.tries = 0;
     yield { say: q.say };
     yield { action: { type: 'write_latex', latex: q.latex, id: 'q', color: '#2f6fd6' } };
@@ -122,6 +125,8 @@ class Practice {
     }
     this.tries++;
     if (verdict === 'right') {
+      this.stats.right++;
+      if (this.tries === 1) this.stats.firstTry++;
       yield { say: pick(["That's right, well done!", 'Spot on!', 'Yes, exactly right.', 'Correct, nice work.']) };
       this.current = null;
       this.lastSolution = q;
@@ -257,7 +262,17 @@ export function createDemoBrain(): TutorBrain {
     },
     async summarise(history) {
       const said = history.filter((h) => h.role === 'user').length;
-      return `Demo lesson: you sent ${said} message${said === 1 ? '' : 's'}. Topics covered depend on what you tried: completing the square, the unit circle and the animations library.`;
+      const st = practice.stats;
+      const parts = [`You sent ${said} message${said === 1 ? '' : 's'}.`];
+      if (st.asked) {
+        const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+        parts.push(
+          `Practice: ${plural(st.asked, 'question')} on ${[...st.topics].join(', ')}; ${st.right} answered correctly` +
+            (st.right ? `, ${st.firstTry} of them first time.` : '.'),
+        );
+        parts.push(st.right === st.asked ? 'Great work. Next time, try a different topic or a harder one.' : 'Have another go at the ones you missed: ask for a hint first, then the worked answer.');
+      } else parts.push('Next time, try “Give me a practice question” and the tutor will mark your answers.');
+      return parts.join(' ');
     },
   };
 }

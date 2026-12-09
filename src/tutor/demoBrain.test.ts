@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { createDemoBrain } from './demoBrain';
+import { assignments } from './practice';
+import type { TutorInput, TutorStep } from './types';
+
+const input = (text: string): TutorInput => ({
+  text,
+  history: [],
+  board: { page: 1, pageCount: 1, items: [], view: { x: 0, y: 0, w: 100, h: 100 } },
+  snapshot: async () => '',
+  signal: new AbortController().signal,
+});
+
+async function turn(brain: ReturnType<typeof createDemoBrain>, text: string) {
+  const out: TutorStep[] = [];
+  for await (const s of brain.respond(input(text))) out.push(s);
+  return out;
+}
+
+const said = (steps: TutorStep[]) => steps.flatMap((s) => ('say' in s ? [s.say] : [])).join(' ');
+
+describe('demo tutor practice', () => {
+  it('sets, marks and summarises practice questions', async () => {
+    const brain = createDemoBrain();
+    const q = await turn(brain, 'give me a quadratic question');
+    const latex = q.flatMap((s) => ('action' in s && s.action.type === 'write_latex' ? [s.action.latex] : []))[0];
+    expect(latex).toMatch(/^\\text\{Solve \}/);
+    // solve it from the board text: x^2 + bx + c = 0
+    const m = /x\^\{2\}(?: ([+-]) (\d*)x)?(?: ([+-]) (\d+))? = 0/.exec(latex)!;
+    const b = m[1] ? (m[1] === '-' ? -1 : 1) * (m[2] ? +m[2] : 1) : 0;
+    const c = m[3] ? (m[3] === '-' ? -1 : 1) * +m[4] : 0;
+    const d = Math.sqrt(b * b - 4 * c);
+    expect(said(await turn(brain, `x = ${(-b + d) / 2} or x = ${(-b - d) / 2}`))).toMatch(/right|Spot on|Correct/);
+
+    await turn(brain, 'another one');
+    const reveal = await turn(brain, 'show me the answer');
+    expect(reveal.some((s) => 'action' in s && s.action.type === 'write_latex')).toBe(true);
+    expect(assignments(said(reveal).replace(/\$/g, '')).length).toBeGreaterThan(0);
+
+    const summary = await brain.summarise!([{ role: 'user', text: 'hi' }]);
+    expect(summary).toContain('2 questions on solving quadratics; 1 answered correctly, 1 of them first time.');
+  });
+});
