@@ -5,7 +5,8 @@ import { compile } from '../math/expr';
  * solution, and automatic marking of typed or handwritten answers.
  */
 
-export type Verdict = 'right' | 'partly' | 'wrong' | 'unclear';
+/** 'unfinished': the right value, but not yet in the form asked for (brackets left in, fraction not simplified). */
+export type Verdict = 'right' | 'partly' | 'wrong' | 'unclear' | 'unfinished';
 
 export interface Question {
   topic: TopicId;
@@ -19,17 +20,33 @@ export interface Question {
   /** The answer as a chat line, with $...$ maths (spoken via the maths reader). */
   answerSaid: string;
   check(answer: string): Verdict;
+  /** What to say when an answer is 'unfinished'. */
+  unfinished?: string;
 }
 
-export type TopicId = 'quadratic' | 'differentiate' | 'integrate' | 'simultaneous' | 'turning' | 'suvat';
+export type TopicId =
+  | 'linear'
+  | 'expand'
+  | 'fractions'
+  | 'indices'
+  | 'quadratic'
+  | 'differentiate'
+  | 'integrate'
+  | 'simultaneous'
+  | 'turning'
+  | 'suvat';
 
 export const TOPICS: { id: TopicId; name: string; words: RegExp }[] = [
   { id: 'quadratic', name: 'Solving quadratics', words: /quadratic|factoris/ },
+  { id: 'expand', name: 'Expanding brackets', words: /expand|bracket|multiply out/ },
+  { id: 'fractions', name: 'Adding fractions', words: /fraction/ },
+  { id: 'indices', name: 'Indices', words: /indic|index|exponent|powers?\b/ },
   { id: 'differentiate', name: 'Differentiation', words: /differentiat|derivative|dy\/dx|gradient/ },
   { id: 'integrate', name: 'Integration', words: /integra|area under/ },
   { id: 'simultaneous', name: 'Simultaneous equations', words: /simultaneous/ },
   { id: 'turning', name: 'Turning points', words: /turning|stationary|vertex|minimum|maximum/ },
   { id: 'suvat', name: 'Motion (SUVAT)', words: /suvat|motion|velocity|accelerat|mechanics|kinematic/ },
+  { id: 'linear', name: 'Linear equations', words: /linear|one unknown|solve for x|equation\b/ },
 ];
 
 export function topicFromText(text: string): TopicId | null {
@@ -152,9 +169,110 @@ function checkExpression(answer: string, expected: (x: number) => number): Verdi
   return ok ? 'right' : 'wrong';
 }
 
+const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : Math.abs(a));
+
+/** (p x + q), written nicely */
+function bracket(p: number, q: number) {
+  return `(${poly([[p, 1], [q, 0]])})`;
+}
+
 /* ---------------- the question makers ---------------- */
 
 const MAKERS: Record<TopicId, (rnd: Rnd) => Question> = {
+  linear(rnd) {
+    const x = int(rnd, -8, 9);
+    const a = nonZero(rnd, 2, 9);
+    let c = int(rnd, -3, 5);
+    if (c === a) c = a - 1;
+    const b = int(rnd, -12, 12);
+    const d = a * x + b - c * x;
+    const left = poly([[a, 1], [b, 0]]);
+    const right = poly([[c, 1], [d, 0]]);
+    const k = a - c;
+    return {
+      topic: 'linear',
+      say: 'Solve this equation for x.',
+      latex: `${left} = ${right}`,
+      hint: c ? 'Get the x terms on one side and the numbers on the other, then divide.' : 'Take the number away from both sides, then divide.',
+      solution: [`${left} = ${right}`, `${poly([[k, 1]])} = ${d - b}`, `x = ${x}`],
+      answerSaid: `$x = ${x}$`,
+      check: (ans) => checkSet(ans, [x], 'x'),
+    };
+  },
+
+  expand(rnd) {
+    const p = rnd() < 0.6 ? 1 : int(rnd, 2, 3);
+    const q = nonZero(rnd, -7, 7);
+    const r = nonZero(rnd, -7, 7);
+    const e = `${bracket(p, q)}${bracket(1, r)}`;
+    const out = poly([[p, 2], [p * r + q, 1], [q * r, 0]]);
+    const mid = `${poly([[p, 2], [p * r, 1]])} ${q < 0 ? '-' : '+'} ${poly([[Math.abs(q), 1]])} ${q * r < 0 ? '-' : '+'} ${Math.abs(q * r)}`;
+    return {
+      topic: 'expand',
+      say: 'Expand these brackets and simplify.',
+      latex: `\\text{Expand } ${e}`,
+      hint: 'Multiply every term in the first bracket by every term in the second, then collect the x terms.',
+      solution: [e, `= ${mid}`, `= ${out}`],
+      answerSaid: `$${out}$`,
+      unfinished: "That's equal to it, but there are still brackets. Multiply them out fully.",
+      check: (ans) => {
+        const v = checkExpression(ans, (x) => (p * x + q) * (x + r));
+        const last = tidy(ans).replace(/^.*=/, '');
+        return v === 'right' && /[()]/.test(last) ? 'unfinished' : v;
+      },
+    };
+  },
+
+  fractions(rnd) {
+    let a: number, b: number, c: number, d: number;
+    do {
+      b = int(rnd, 2, 9);
+      d = int(rnd, 2, 9);
+      a = int(rnd, 1, b - 1);
+      c = int(rnd, 1, d - 1);
+    } while (b === d || gcd(a, b) > 1 || gcd(c, d) > 1);
+    const minus = rnd() < 0.35;
+    const top = minus ? a * d - c * b : a * d + c * b;
+    const g = gcd(top, b * d);
+    const [n, m] = [top / g, (b * d) / g];
+    const res = m === 1 ? String(n) : `${n < 0 ? '-' : ''}\\frac{${Math.abs(n)}}{${m}}`;
+    const sum = `\\frac{${a}}{${b}} ${minus ? '-' : '+'} \\frac{${c}}{${d}}`;
+    return {
+      topic: 'fractions',
+      say: 'Work this out. Give your answer as a fraction in its simplest form.',
+      latex: sum,
+      hint: `Write both fractions over the same bottom number, like ${b * d}, then ${minus ? 'subtract' : 'add'} the tops.`,
+      solution: [sum, `= \\frac{${a * d}}{${b * d}} ${minus ? '-' : '+'} \\frac{${c * b}}{${b * d}}`, `= ${res}`],
+      answerSaid: `$${res}$`,
+      unfinished: "That's the right amount, but the fraction can be simplified. Divide the top and bottom by the same number.",
+      check: (ans) => {
+        const ns = numbers(ans);
+        if (!ns.length) return 'unclear';
+        if (!close(ns[ns.length - 1], n / m)) return 'wrong';
+        const f = /(\d+)\)?\s*\/\s*\(?(\d+)\)?\s*$/.exec(tidy(ans));
+        return f && gcd(+f[1], +f[2]) > 1 ? 'unfinished' : 'right';
+      },
+    };
+  },
+
+  indices(rnd) {
+    const base = [2, 3, 5][int(rnd, 0, 2)];
+    const e = base === 2 ? int(rnd, 3, 7) : base === 3 ? int(rnd, 2, 5) : int(rnd, 2, 4);
+    const m = nonZero(rnd, -3, 3);
+    const x = e - m;
+    const N = base ** e;
+    const ex = poly([[1, 1], [m, 0]]);
+    return {
+      topic: 'indices',
+      say: 'Solve this for x.',
+      latex: `${base}^{${ex}} = ${N}`,
+      hint: `Write ${N} as a power of ${base}, then the powers must be equal.`,
+      solution: [`${base}^{${ex}} = ${base}^{${e}}`, `${ex} = ${e}`, `x = ${x}`],
+      answerSaid: `$x = ${x}$`,
+      check: (ans) => checkSet(ans, [x], 'x'),
+    };
+  },
+
   quadratic(rnd) {
     const r1 = nonZero(rnd, -9, 9);
     let r2 = nonZero(rnd, -9, 9);

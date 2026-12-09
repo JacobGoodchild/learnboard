@@ -50,7 +50,7 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
   (objects.test.ts guards it). Typed text now author 'user'. Friendly Ollama-unreachable message.
 - 23:15 a11y pass (axe clean except intentional user-scalable=no), plain-English LaTeX errors + repairTex for AI output,
   parser accepts \[ \] / \( \) / ```latex, graph key (texToPlain), spoken maths upgrades,
-  practice questions without AI (src/tutor/practice.ts, 6 topics, auto-marking typed/handwritten) wired into demo brain.
+  practice questions without AI (src/tutor/practice.ts, 10 topics, auto-marking typed/handwritten) wired into demo brain.
 - 23:25 Lesson notes PDF (src/lesson/notes.ts), brain plug-in docs, Practice starter, graph trace on hover.
   Worker restarted ~23:30-03:30 (lost time). Backups 23:00/00:30/02:00/03:30 already fired.
 - 23:20 Phone layout (<=520px), animations newton-raphson / binomial / maclaurin (extra.ts + tests), anims placed in free spot.

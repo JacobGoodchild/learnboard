@@ -123,6 +123,11 @@ class Practice {
       };
       return true;
     }
+    if (verdict === 'unfinished') {
+      yield { say: q.unfinished ?? 'Nearly there, but it can be simplified further.' };
+      yield { suggest: PRACTICE_SUGGEST };
+      return true;
+    }
     this.tries++;
     if (verdict === 'right') {
       this.stats.right++;
@@ -253,6 +258,7 @@ export function createDemoBrain(): TutorBrain {
         yield { action: { type: 'new_page' } };
         yield { say: "Here's a fresh page." };
       } else if (/thank/.test(t)) yield { say: "You're welcome! Anything else?" };
+      else if (topicFromText(t)) yield* practice.ask(t); // just a topic name, like "fractions please"
       else {
         yield {
           say: "I'm the scripted demo tutor, so I only know a few moves. Try one of these, or turn on an AI tutor in Settings.",

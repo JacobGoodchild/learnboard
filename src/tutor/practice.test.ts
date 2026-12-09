@@ -63,4 +63,33 @@ describe('practice questions', () => {
     expect(s.check(`y = ${y}, x = ${x}`)).toBe('right');
     expect(s.check(`x = ${x}, y = ${y + 1}`)).toBe('partly');
   });
+
+  it('says when an answer is right but not finished', () => {
+    const rnd = seeded(11);
+    for (let n = 0; n < 20; n++) {
+      const e = makeQuestion('expand', rnd);
+      const question = e.solution[0];
+      expect(e.check(question), question).toBe('unfinished');
+      expect(e.check(e.answerSaid)).toBe('right');
+      expect(e.check(`${e.answerSaid.replace(/\$/g, '')} + 1`)).toBe('wrong');
+
+      const f = makeQuestion('fractions', rnd);
+      expect(f.check(f.answerSaid)).toBe('right');
+      // the same amount, not simplified: double the top and bottom
+      const m = /\\frac\{(\d+)\}\{(\d+)\}/.exec(f.answerSaid);
+      if (m) {
+        const sign = f.answerSaid.includes('-\\frac') ? '-' : '';
+        expect(f.check(`${sign}${2 * +m[1]}/${2 * +m[2]}`)).toBe('unfinished');
+      }
+      expect(f.check('1/1000')).toBe('wrong');
+    }
+  });
+
+  it('finds the new topics', () => {
+    expect(topicFromText('can I practise expanding brackets')).toBe('expand');
+    expect(topicFromText('fractions please')).toBe('fractions');
+    expect(topicFromText('a question on indices')).toBe('indices');
+    expect(topicFromText('solve a linear equation')).toBe('linear');
+    expect(topicFromText('quadratic equation')).toBe('quadratic');
+  });
 });
