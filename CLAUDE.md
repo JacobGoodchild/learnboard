@@ -56,6 +56,10 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
 - 23:20 Phone layout (<=520px), animations newton-raphson / binomial / maclaurin (extra.ts + tests), anims placed in free spot.
 - 03:40 AI tutor can set auto-marked practice questions ([question: topic] command, answer kept in board summary),
   update toast after redeploy (vite:preloadError), demo summary reports practice results (checked in browser).
+- 04:00 Storage-blocked browsers: "Not saved" status + save-as-file offer, images kept in memory. Tool rail fits short laptop
+  screens (zoom controls move beside it under 700px tall). Copy LaTeX button. Stylus eraser end / side button erase.
+  Practice: +linear, expand, fractions, indices (10 topics), 'unfinished' verdict, topic picker chips. Undo history capped
+  by size (busy page was 330 MB). iOS speech unlock on first tap; build target includes safari15 (no static blocks).
 
 ## Next
 - Polish, bug hunt.
