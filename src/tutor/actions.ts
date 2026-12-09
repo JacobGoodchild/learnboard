@@ -1,5 +1,6 @@
 import { FabricObject, Point, Rect as FabricRect } from 'fabric';
-import { equationFacts } from './polyCalc';
+import { equationFacts, plainFromTex } from './polyCalc';
+import { solveWithBrackets } from './algebra';
 import { cleanAction } from './sanitize';
 import type { Board } from '../board/board';
 import { GraphObject, InkStroke, LineShape, MathObject, StickyNote, EmbedObject } from '../board/objects';
@@ -400,7 +401,7 @@ export class TutorHands {
       let facts: string | undefined;
       if (o instanceof MathObject) {
         content = o.latex;
-        facts = equationFacts(o.latex);
+        facts = equationFacts(o.latex) ?? bracketFacts(o.latex);
       }
       else if (o instanceof GraphObject) {
         content = o.fns.map((f) => f.expr).join('; ') || 'axes';
@@ -449,4 +450,15 @@ function edgePoint(r: Rect, toward: Pt, gap: number): Pt {
   const sy = dy ? (r.h / 2 + gap) / Math.abs(dy) : Infinity;
   const s = Math.min(sx, sy);
   return { x: cx + dx * s, y: cy + dy * s };
+}
+
+/** Exact answers for equations with brackets, like 3(x + 2) = 2(x - 1), so the AI doesn't have to guess. */
+function bracketFacts(latex: string): string | undefined {
+  try {
+    const plain = plainFromTex(latex);
+    if (/^\s*x\s*=|=\s*x\s*$/.test(plain)) return undefined;
+    return solveWithBrackets(plain)?.answer;
+  } catch {
+    return undefined;
+  }
 }
