@@ -48,9 +48,13 @@ describe('finding the maths in a sentence', () => {
   });
 
   it('leaves ordinary sentences alone', () => {
-    for (const s of ['can you go over that again', 'how do I do this', 'go to the next question', 'I think the answer is 5', 'add 3 to both sides', 'what is a quadratic']) {
+    for (const s of ['can you go over that again', 'how do I do this', 'go to the next question', 'I think the answer is 5', 'add 3 to both sides', 'what is a quadratic', 'I got it wrong three times', 'plus I need help', 'how many times does it cross', 'I am stuck on question 2 part b', 'take away the brackets']) {
       expect(mathsInSpeech(s)).toBe(s);
     }
+  });
+
+  it('keeps the capital I', () => {
+    expect(mathsInSpeech('I got x equals minus four and x equals two')).toBe('I got $x = -4$ and $x = 2$');
   });
 
   it('understands write commands', () => {

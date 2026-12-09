@@ -294,6 +294,17 @@ export function speechToLatex(text: string): string {
 }
 
 const isMathsTok = (t: Tok) => t.t !== 'word';
+const BINARY = new Set(['+', '×', '÷', '/', '=', '<', '>', '≤', '≥', '≠', '±', '^', 'ALLOVER']);
+/** Can these tokens stand as a piece of maths? Not if they start or end with a dangling operator ("three times"). */
+function wellFormed(span: Tok[]): boolean {
+  const atoms = span.filter((t) => t.t === 'num' || t.t === 'var' || t.v === 'DYDX').length;
+  if (atoms < 1) return false;
+  const first = span[0];
+  const last = span[span.length - 1];
+  if (first.t === 'op' && BINARY.has(first.v)) return false;
+  if (last.t === 'op' && (BINARY.has(last.v) || ['-', '(', '√', '∛', 'NEG', 'INT'].includes(last.v) || last.v.startsWith('\\'))) return false;
+  return true;
+}
 const RELATIONS = new Set(['=', '<', '>', '≤', '≥', '≠']);
 
 /**
@@ -318,13 +329,18 @@ export function mathsInSpeech(text: string): string {
     while (j < toks.length && isMathsTok(toks[j])) j++;
     const span = toks.slice(k, j);
     const interesting = span.length > 1 && span.some((t) => t.t === 'op' || t.t === 'var');
+    // something that looks like maths but doesn't hang together: leave the whole sentence as it was said
+    if (span.some((t) => t.t === 'op') && !wellFormed(span)) return text;
     if (interesting) {
       const tex = renderTokens(span);
       out.push(tex ? `$${tex}$` : span.map((t) => t.v).join(' '));
     } else out.push(...span.map((t) => (t.t === 'num' || t.t === 'var' ? t.v : t.v)));
     k = j;
   }
-  const sentence = out.join(' ').replace(/\s+([.,?!])/g, '$1');
+  let sentence = out.join(' ').replace(/\s+([.,?!])/g, '$1');
+  // the words were lower-cased to read them: put back "I" and a capital at the start
+  sentence = sentence.replace(/(^|\s)i(?=\s|$|')/g, '$1I');
+  if (/^[A-Z]/.test(text.trim())) sentence = sentence.replace(/^[a-z]/, (c) => c.toUpperCase());
   return /\$/.test(sentence) && [...toks].some((t) => RELATIONS.has(t.v) || t.t === 'op') ? sentence : text;
 }
 
