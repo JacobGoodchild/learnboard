@@ -724,7 +724,9 @@ const riemann: AnimationDef = {
 export const ANIMATIONS: AnimationDef[] = [unitCircle, transforms, argand, tangent, riemann, newton, maclaurin, normal, binomial, shm, projectile, fields, protractor, ruler, timer];
 
 export function getAnimation(id: string): AnimationDef | undefined {
-  const key = id.toLowerCase().replace(/[^a-z]/g, '');
+  // brains are pluggable, so don't trust the type: a missing name finds nothing
+  const key = String(id ?? '').toLowerCase().replace(/[^a-z]/g, '');
+  if (!key) return undefined;
   return ANIMATIONS.find((a) => a.id.replace(/-/g, '') === key || a.id === id) ??
     ANIMATIONS.find((a) => a.title.toLowerCase().replace(/[^a-z]/g, '').includes(key));
 }
