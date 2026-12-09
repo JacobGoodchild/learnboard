@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Mic, MicOff, Sparkles, UserRound } from 'lucide';
+import { ChevronDown, ChevronUp, Mic, MicOff, Sparkles, UserRound, Video, VideoOff } from 'lucide';
 import { richText } from '../math/tex';
 import { h, icon, clear } from './dom';
 
@@ -11,8 +11,20 @@ export class Tiles {
   private youMic: HTMLElement;
   private youLevel: HTMLElement;
   private tutorStatus: HTMLElement;
+  private camBtn: HTMLButtonElement;
+  private video: HTMLVideoElement | null = null;
+  private stream: MediaStream | null = null;
+  /** Told when the camera can't be started, with a plain-English reason. */
+  onCameraError: (message: string) => void = () => {};
 
   constructor() {
+    this.camBtn = h('button', {
+      class: 'cam-btn',
+      'aria-label': 'Turn camera on',
+      'data-tip': 'Your camera (only shown here, never sent anywhere)',
+      'data-tip-pos': 'left',
+      onclick: () => void this.toggleCamera(),
+    }, icon(VideoOff, 15)) as HTMLButtonElement;
     this.youMic = h('span', { class: 'mic off' }, icon(MicOff, 11, 2.4));
     this.youLevel = h('div', { class: 'level' });
     this.you = h(
@@ -21,6 +33,7 @@ export class Tiles {
       h('div', { class: 'avatar' }, icon(UserRound, 28)),
       h('div', { class: 'name' }, this.youMic, 'You'),
       this.youLevel,
+      this.camBtn,
     );
     this.tutorStatus = h('div', { class: 'status' });
     this.tutor = h(
@@ -42,6 +55,54 @@ export class Tiles {
       toggle.setAttribute('data-tip', state === 0 ? 'Make tiles smaller' : state === 1 ? 'Hide tiles' : 'Show tiles');
     };
     toggle.setAttribute('data-tip', 'Make tiles smaller');
+  }
+
+  get cameraOn() {
+    return !!this.stream;
+  }
+
+  async toggleCamera() {
+    if (this.stream) return this.stopCamera();
+    if (!navigator.mediaDevices?.getUserMedia) {
+      this.onCameraError("This browser can't use a camera here.");
+      return;
+    }
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 400 }, facingMode: 'user' }, audio: false });
+    } catch (e) {
+      const name = (e as DOMException).name;
+      this.onCameraError(
+        name === 'NotAllowedError'
+          ? 'The camera is blocked. Allow it in the address bar if you want to see yourself.'
+          : name === 'NotFoundError'
+            ? "No camera was found."
+            : "The camera couldn't be started. Another app might be using it.",
+      );
+      return;
+    }
+    this.video = h('video', { class: 'cam', autoplay: true, muted: true, playsinline: true, 'aria-hidden': 'true' }) as HTMLVideoElement;
+    this.video.muted = true;
+    this.video.srcObject = this.stream;
+    this.you.prepend(this.video);
+    this.you.classList.add('has-video');
+    this.stream.getVideoTracks()[0]?.addEventListener('ended', () => this.stopCamera());
+    this.setCamButton(true);
+  }
+
+  stopCamera() {
+    this.stream?.getTracks().forEach((t) => t.stop());
+    this.stream = null;
+    this.video?.remove();
+    this.video = null;
+    this.you.classList.remove('has-video');
+    this.setCamButton(false);
+  }
+
+  private setCamButton(on: boolean) {
+    clear(this.camBtn);
+    this.camBtn.append(icon(on ? Video : VideoOff, 15));
+    this.camBtn.setAttribute('aria-label', on ? 'Turn camera off' : 'Turn camera on');
+    this.camBtn.classList.toggle('on', on);
   }
 
   setMic(on: boolean) {

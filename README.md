@@ -41,6 +41,7 @@ Live site: https://jacobgoodchild.github.io/learnboard/
 
 **Call**
 - Tutor and student tiles that glow when speaking, live captions, chat and transcript
+- Optional camera on your own tile (shown only on your screen, never sent anywhere)
 - Push-to-talk (hold the button or the **Q** key) or hands-free speech recognition, using either the
   browser's built-in recognition or a private on-device option (Whisper base.en, ~80 MB, after asking)
 - The tutor speaks with your browser's voices (picker and speed in Settings)

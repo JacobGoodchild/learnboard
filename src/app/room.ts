@@ -97,6 +97,7 @@ export class Room {
     this.root = root;
     this.saveSoon = debounce(() => this.save(), 700);
     this.thumbSoon = debounce(() => this.updateThumb(), 1200);
+    this.tiles.onCameraError = (m) => toast(m);
   }
 
   /* ================================================================ */
@@ -819,6 +820,7 @@ export class Room {
     if (!ok) return;
     this.tutor.interrupt();
     this.listener.stop();
+    this.tiles.stopCamera();
     if (settings.get('handsFree')) settings.set('handsFree', false);
     this.timerRunning = false;
     this.lesson.ended = true;
