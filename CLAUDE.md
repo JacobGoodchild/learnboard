@@ -96,9 +96,15 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
   line with "=" (ChatPanel.addSuggestion), spoken maths: all squared, degrees, percent of, fractions in
   words, sums, limits, to the half, inverse trig, x bar, P(A|B), full quadratic formula; "read it out";
   options bar edge fade on phones. Session ended ~11:45; all wake-ups deleted.
+- 13:00 MFR model: site's own copy (deploy.yml copies it into public/models/mfr at build; gitignored),
+  pinned HF revision 1cef9f0b + SHA-256 checked in CI and in cachedFetch (modelCache.ts FetchOptions).
+  Instant maths accuracy: rasterizeStrokes frames ink at least 3:1 wide (reader squashes to 384x384; lone
+  2/3/x were misread) + min stroke thickness; tidy strips all font commands/junk symbols; autoMath waits
+  2s, waits while pointer hovers near, re-reads old+new ink together when a line is continued (inkOf).
+  Experiments: scratchpad exp4/exp5.cjs on the dev server (import /src/... in page, synthetic strokes).
 
 ## Next
-- (idea) equationFacts could also use solveWithBrackets so the AI gets exact answers for bracket equations.
+- (idea) very thick pens still read worse: try drawing the centre line at one steady width instead of the pen outline.
 
 ## Known problems
 - WebLLM reply generation cannot be tested here: SwiftShader software GPU loads the model (6s) but loses the device after ~10 min with no token. Real GPUs needed. Reply path verified via fake Ollama server.
