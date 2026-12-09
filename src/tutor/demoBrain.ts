@@ -300,9 +300,9 @@ export function createDemoBrain(): TutorBrain {
         yield* drain(practice.mark(input.text, 'typed'));
         return;
       }
-      const calc = /^(?:please |can you |could you |now )?(differentiate|integrate|find the derivative of|derivative of|find the integral of|integral of)\s+(.+)$/.exec(t);
+      const calc = /^(?:please |can you |could you |now )?(differentiate|integrate|find the derivative of|derivative of|find the integral of|integral of|(?:find |what is |what's )?dy\/dx (?:of |for |when |if |given )?|(?:find |work out )?the gradient function (?:of |for )?)\s*(.+)$/.exec(t);
       if (calc) {
-        const ok = yield* calculus(/^(differentiate|find the derivative|derivative)/.test(calc[1]) ? 'd' : 'i', input.text.slice(input.text.length - calc[2].length));
+        const ok = yield* calculus(/^(differentiate|find the derivative|derivative)|dy\/dx|gradient/.test(calc[1]) ? 'd' : 'i', input.text.slice(input.text.length - calc[2].length));
         if (ok) return;
       }
       if (/\b(bye|goodbye|see you|that'?s all|finished for today)\b/.test(t)) {
