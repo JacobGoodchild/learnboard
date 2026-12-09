@@ -76,6 +76,9 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
 - 05:25 Exact surd answers (1 ± √2), answers spoken from LaTeX, simultaneous equations by elimination
   (src/tutor/simultaneous.ts), Ask tutor on a selected equation solves it / on an expression offers d/dx, ∫, plot,
   cleanSolve strips 'the equation … for x'.
+- 05:20 Plot after solving (sol.plot) + "crosses the x axis" line, expand/factorise (src/tutor/algebra.ts),
+  calculus with negative/fractional powers (parsePowers, integralTex → ln|x|), tool rail compact ≤740px tall,
+  nice() keeps short exact decimals, CI runs typecheck.
 
 ## Next
 - Polish, bug hunt.
