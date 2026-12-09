@@ -304,6 +304,10 @@ export function createDemoBrain(): TutorBrain {
         const ok = yield* calculus(/^(differentiate|find the derivative|derivative)/.test(calc[1]) ? 'd' : 'i', input.text.slice(input.text.length - calc[2].length));
         if (ok) return;
       }
+      if (/\b(bye|goodbye|see you|that'?s all|finished for today)\b/.test(t)) {
+        yield { say: 'Great work today. Press End lesson when you’re ready, and I’ll write you a summary.' };
+        return;
+      }
       if (/different topic|pick a topic|choose a topic|which topics|what topics|list of topics/.test(t)) {
         yield { say: 'Pick a topic, or ask for one in your own words.' };
         yield { suggest: TOPICS.map((x) => `Practise ${topicLabel(x.id)}`) };
@@ -340,6 +344,10 @@ export function createDemoBrain(): TutorBrain {
         yield { action: { type: 'new_page' } };
         yield { say: "Here's a fresh page." };
       } else if (/thank/.test(t)) yield { say: "You're welcome! Anything else?" };
+      else if (/^(hi|hello|hey|hiya|good (morning|afternoon|evening))\b/.test(t)) {
+        yield { say: 'Hello! Good to see you. What would you like to work on today?' };
+        yield { suggest: SUGGEST_START };
+      }
       else if (topicFromText(t)) yield* practice.ask(t); // just a topic name, like "fractions please"
       else {
         yield {

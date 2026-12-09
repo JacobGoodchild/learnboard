@@ -99,3 +99,11 @@ describe('demo tutor calculus', () => {
     expect(said(await turn(brain, 'integrate sin(x)'))).toMatch(/area|strip|integral/i);
   });
 });
+
+describe('demo tutor small talk', () => {
+  it('greets and says goodbye warmly', async () => {
+    const brain = createDemoBrain();
+    expect(said(await turn(brain, 'Hello!'))).toMatch(/Hello/);
+    expect(said(await turn(brain, 'ok bye'))).toMatch(/End lesson/);
+  });
+});
