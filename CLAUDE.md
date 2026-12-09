@@ -5,7 +5,7 @@ Brief: online tutoring room (big whiteboard, instant LaTeX, voice, call layout, 
 Work on `main`, push little and often. On restart: read this file, `git log`, `git status`, never redo committed work.
 
 ## Wake-ups (send_later scheduled tasks)
-- Rolling: trig_01PWwepy2rRLJdbEkYFiK4c6 (05:22Z) — push back after commits (delete + recreate).
+- Rolling: trig_01NZHZb6Sg6NxmJLhUbkbwct (05:54Z) — push back after commits (delete + recreate).
 - Backups: trig_01QPuzakLQeyYjCpdWKGXT41 (23:00Z), trig_01LExJexLjtNexvbME5JzbWt (00:30Z),
   trig_01QkQfuTrtnEg9xPyDqf9uwg (02:00Z), trig_01VJPfwKuqtr4jhfb2N9f4Hc (03:30Z),
   trig_01P6AdL5BQgiiXcfyZqTiSgL (05:00Z), trig_015JkaigXaZSY1QHDw1KUw1n (06:30Z).
@@ -70,6 +70,9 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
   step by step (src/tutor/polyCalc.ts), formula lookup (src/math/formulas.ts, findFormulas), hello/bye. Chat stays pinned
   to newest message. Board.liveInsets keeps tutor work clear of rail/page strip. src/tutor/sanitize.ts cleans every
   action (fuzzed 600 junk actions). Practice accepts mixed numbers; factorised quadratic = 'unfinished'.
+- 05:00 Demo tutor solves linear/quadratic equations (polyCalc.solveEquation), 'find dy/dx for', capabilities chips,
+  summary lists what was covered (rendered with KaTeX; plain maths in PDF). AI told exact equation solutions
+  (equationFacts → summary.facts, "solved exactly"), prompt says trust them. Welcome card touch wording.
 
 ## Next
 - Polish, bug hunt.
