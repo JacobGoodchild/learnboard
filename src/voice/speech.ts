@@ -118,7 +118,9 @@ class SilentVoice implements SpeakEngine {
   cancel() {}
 }
 
-export class Speaker extends Emitter<{ start: string; end: void }> {
+export class Speaker extends Emitter<{
+  start: string; end: void }> {
+  static toldNoVoices = false;
   private engine: SpeakEngine = new BrowserVoice();
   private silent = new SilentVoice();
   private ctrl: AbortController | null = null;
@@ -136,6 +138,19 @@ export class Speaker extends Emitter<{ start: string; end: void }> {
     if (this.engine instanceof BrowserVoice) await waitForVoices();
     const noVoices = this.engine instanceof BrowserVoice && (!BrowserVoice.supported || !speechSynthesis.getVoices().length);
     const engine = settings.get('ttsEnabled') && !noVoices ? this.engine : this.silent;
+    if (noVoices && settings.get('ttsEnabled') && !Speaker.toldNoVoices) {
+      // say why the tutor is silent, once, instead of just being quiet
+      Speaker.toldNoVoices = true;
+      const linux = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+      void import('../ui/overlays').then(({ toast }) =>
+        toast(
+          linux
+            ? "The tutor can't speak: this browser has no voices installed. On Linux, run: sudo apt install speech-dispatcher espeak-ng, then restart the browser. Replies still show as text."
+            : "The tutor can't speak: this browser has no voices installed. Replies still show as text.",
+          { ms: 15000 },
+        ),
+      );
+    }
     this.speaking = true;
     let started = false;
     const onStart = () => {
