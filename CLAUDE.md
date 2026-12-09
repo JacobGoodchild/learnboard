@@ -73,6 +73,9 @@ Work on `main`, push little and often. On restart: read this file, `git log`, `g
 - 05:00 Demo tutor solves linear/quadratic equations (polyCalc.solveEquation), 'find dy/dx for', capabilities chips,
   summary lists what was covered (rendered with KaTeX; plain maths in PDF). AI told exact equation solutions
   (equationFacts → summary.facts, "solved exactly"), prompt says trust them. Welcome card touch wording.
+- 05:25 Exact surd answers (1 ± √2), answers spoken from LaTeX, simultaneous equations by elimination
+  (src/tutor/simultaneous.ts), Ask tutor on a selected equation solves it / on an expression offers d/dx, ∫, plot,
+  cleanSolve strips 'the equation … for x'.
 
 ## Next
 - Polish, bug hunt.
