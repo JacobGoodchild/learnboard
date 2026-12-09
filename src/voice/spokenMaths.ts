@@ -21,6 +21,7 @@ const LETTERS = new Set('bcdefghkmnpqrstuvwxyz'.split(''));
 
 /** Phrases to symbols. Order matters: longer phrases first. */
 const PHRASES: [RegExp, string][] = [
+  [/\b(?:the )?sum from (\S+) (?:equals|is|=) (\S+) to (\S+) of\b/g, ' SUM[$1,$2,$3] '],
   [/\bplus or minus\b|\bplus minus\b/g, ' ± '],
   [/\bis not equal to\b|\bdoes not equal\b|\bnot equal to\b/g, ' ≠ '],
   [/\b(?:is )?greater than or equal to\b/g, ' ≥ '],
@@ -28,12 +29,15 @@ const PHRASES: [RegExp, string][] = [
   [/\b(?:is )?(?:greater|bigger|more) than\b/g, ' > '],
   [/\b(?:is )?(?:less|smaller) than\b/g, ' < '],
   [/\bis equal to\b|\bequals\b|\bequal to\b|\bequal\b|\bis the same as\b/g, ' = '],
+  [/\b(?:the )?limit (?:as )?(\S+) (?:tends to|goes to|approaches|->) (\S+)(?: of)?\b/g, ' LIM[$1,$2] '],
   [/\bd ?y by d ?x\b|\bd ?y over d ?x\b|\bd ?y d ?x\b|\bdy\/dx\b/g, ' DYDX '],
   [/\b(?:the )?integral from (\S+) to (\S+) of\b/g, ' INT[$1,$2] '],
   [/\b(?:the )?integral of\b/g, ' INT '],
   [/\bd ?x\s*$|\bd ?x\b(?=\s*(?:=|equals|is|$))/g, ' DX '],
   [/\b(?:the )?cube root of\b/g, ' ∛ '],
   [/\b(?:the )?square root of\b|\broot\b/g, ' √ '],
+  [/\ball squared\b/g, ' ALL2 '],
+  [/\ball cubed\b/g, ' ALL3 '],
   [/\ball over\b|\ball divided by\b/g, ' ALLOVER '],
   [/\bdivided by\b|\bover\b/g, ' / '],
   [/\bmultiplied by\b|\btimes\b|\blots of\b/g, ' × '],
@@ -42,8 +46,10 @@ const PHRASES: [RegExp, string][] = [
   [/\bplus\b/g, ' + '],
   [/\b([xyznk]) is\b(?! (?:the|a|an|not|it)\b)/g, ' $1 = '],
   [/\bsquared\b/g, ' POW2 '],
+  [/\bdegrees?\b/g, ' DEG '],
   [/\bcubed\b/g, ' POW3 '],
   [/\bfactorial\b/g, ' ! '],
+  [/\b(?:to the|to the power of|to the power) (?:a |one )?half\b/g, ' ^ a half '],
   [/\b(?:to the power of|to the power|raised to the power of|raised to the|to the)\s+(?=-|\d|minus\b|negative\b|NEG\b|[a-z]\b|zero\b|one\b|two\b|three\b|four\b|five\b|six\b|seven\b|eight\b|nine\b|ten\b|half\b|open\b|bracket)/g, ' ^ '],
   [/\bclose(?:d)? (?:the )?brackets?\b|\bclose parenthesis\b|\bend brackets?\b/g, ' ) '],
   [/\bopen brackets?\b|\bbrackets?\b|\bopen parenthesis\b/g, ' ( '],
@@ -59,7 +65,7 @@ const PHRASES: [RegExp, string][] = [
 
 type Tok = { t: 'num' | 'var' | 'op' | 'word'; v: string };
 
-const OPS = new Set(['+', '-', '×', '÷', '/', '=', '<', '>', '≤', '≥', '≠', '±', '^', 'POW2', 'POW3', '√', '∛', '(', ')', 'ALLOVER', 'DYDX', 'INT', 'DX', 'NEG', '%', '!']);
+const OPS = new Set(['+', '-', '×', '÷', '/', '=', '<', '>', '≤', '≥', '≠', '±', '^', 'POW2', 'POW3', '√', '∛', '(', ')', 'ALLOVER', 'DYDX', 'INT', 'DX', 'NEG', '%', '!', 'ALL2', 'ALL3', 'DEG']);
 
 /** Words and number words into tokens: "forty two point five" → 42.5, "two thirds" → 2 / 3. */
 export function tokenize(text: string): Tok[] {
@@ -71,6 +77,7 @@ export function tokenize(text: string): Tok[] {
     .replace(/,/g, ' COMMA ')
     .replace(/[?!;:]|\.(?!\d)/g, ' ')
     // 13x → 13 x, 2(x → 2 ( x
+    .replace(/(\d) ?ac\b/g, '$1 a c')
     .replace(/(\d)([a-z(])/g, '$1 $2')
     .replace(/([=+\-^/()<>])/g, ' $1 ');
   // powers by ordinal ("to the fourth") before fractions ("a fourth")
@@ -107,7 +114,8 @@ export function tokenize(text: string): Tok[] {
       }
       // "two thirds"
       if (words[j] in PARTS) {
-        out.push({ t: 'num', v: num }, { t: 'op', v: '/' }, { t: 'num', v: String(PARTS[words[j]]) });
+        out.push({ t: 'num', v: `\\frac{${num}}{${PARTS[words[j]]}}` });
+        if (words[j + 1] === 'of') out.push({ t: 'op', v: '×' }), j++;
         i = j;
         continue;
       }
@@ -116,7 +124,9 @@ export function tokenize(text: string): Tok[] {
       continue;
     }
     if (/^\d+(\.\d+)?$/.test(w)) out.push({ t: 'num', v: w });
-    else if (OPS.has(w) || /^(?:INT|LOGB)\[/.test(w) || w === 'ABS' || w === '_') out.push({ t: 'op', v: w });
+    else if (w === 'of' && out[out.length - 1]?.v === '%') out.push({ t: 'op', v: '×' });
+    else if (w === '∞') out.push({ t: 'var', v: '\\infty' });
+    else if (OPS.has(w) || /^(?:INT|LOGB|SUM|LIM)\[/.test(w) || w === 'ABS' || w === '_') out.push({ t: 'op', v: w });
     else if (GREEK.includes(w)) out.push({ t: 'var', v: `\\${w}` });
     else if (w in FUNCS) out.push({ t: 'op', v: FUNCS[w] });
     else if (w === 'e' || LETTERS.has(w)) out.push({ t: 'var', v: w });
@@ -164,7 +174,7 @@ class Reader {
     while (this.i < this.toks.length) {
       const t = this.peek();
       if (t.v === ')' || (stop && t.v === stop)) break;
-      if (t.t === 'op' && (t.v in OP_TEX || t.v === '/' || t.v === 'ALLOVER')) {
+      if (t.t === 'op' && (t.v in OP_TEX || t.v === '/' || t.v === 'ALLOVER' || t.v === 'ALL2' || t.v === 'ALL3')) {
         items.push({ op: t.v });
         this.i++;
         continue;
@@ -248,6 +258,11 @@ class Reader {
       if (this.peek()?.v === 'DX') this.i++;
       a = { tex: `\\int${limits} ${body} \\, dx` };
       return a;
+    } else if (t.v.startsWith('SUM[') || t.v.startsWith('LIM[')) {
+      this.i++;
+      const [v, a1, a2] = t.v.slice(4, -1).split(',').map((x) => speechToLatex(x));
+      const head = t.v.startsWith('SUM') ? `\\sum_{${v}=${a1}}^{${a2}}` : `\\lim_{${v} \\to ${a1}}`;
+      return { tex: `${head} ${render(this.seq('='))}` };
     } else if (t.v === '%' ) {
       this.i++;
       return { tex: '\\%' };
@@ -268,6 +283,9 @@ class Reader {
       } else if (nx === '!') {
         this.i++;
         a = { tex: `${a.tex}!` };
+      } else if (nx === 'DEG') {
+        this.i++;
+        a = { tex: `${a.tex}^{\\circ}` };
       } else if (nx === '^') {
         this.i++;
         let neg = '';
@@ -320,6 +338,11 @@ function render(items: Item[]): string {
       const top = join(all.splice(start));
       const bottom = fr[++k] as Atom;
       all.push({ tex: `\\frac{${top}}{${bottom.inner ?? bottom.tex}}` });
+    } else if (isOp(it) && (it.op === 'ALL2' || it.op === 'ALL3')) {
+      let start = all.length;
+      while (start > 0 && !(isOp(all[start - 1]) && ['=', '<', '>', '≤', '≥', '≠'].includes((all[start - 1] as { op: string }).op))) start--;
+      const inner = join(all.splice(start));
+      if (inner) all.push({ tex: `${/\\frac|\\sqrt/.test(inner) ? `\\left(${inner}\\right)` : `(${inner})`}^{${it.op === 'ALL2' ? 2 : 3}}` });
     } else if (!(isOp(it) && (it.op === 'ALLOVER' || it.op === '/'))) all.push(it);
   }
   return join(all);

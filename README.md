@@ -33,13 +33,16 @@ Live site: https://jacobgoodchild.github.io/learnboard/
   movable object (double-click to edit, or copy its LaTeX); pasting LaTeX opens it in the editor
 - **Instant maths**: switch it on in the pen's toolbar, then write and pause: your handwriting turns
   into typed maths in the same place, size and colour (one tap undoes it). Notes in words and circles
-  round work are left alone. Or select some writing and press **To maths**. Both use the Pix2Text-MFR
+  round work are left alone. Or select some writing and press **To maths**, or press the button beside
+  Instant maths (or say "convert my writing") to convert everything already on the page. All of these use the Pix2Text-MFR
   model (MIT), downloaded once (~120 MB, after asking) and run on your device
 - **Say it**: speak maths and it's written properly, e.g. "x squared minus thirteen x plus forty
   equals zero" becomes $x^2 - 13x + 40 = 0$. Works when talking to the tutor, with "write …" to put it
   straight on the board, and with the **Say it** button in the maths editor. Fractions ("over",
   "all over"), powers, roots, brackets, sin/cos/tan, logs ("log base 2 of x"), modulus, subscripts
-  ("u sub n"), factorials, dy/dx and integrals are understood
+  ("u sub n"), factorials, "all squared", degrees, percentages, fractions in words ("two thirds of"),
+  sums ("sum from r equals 1 to n of"), limits ("the limit as x tends to 0 of"), dy/dx and integrals
+  are understood
 - Graph plotter for one or more functions (`y = …`, `x = c`), with a colour key; point at a curve
   (select or hand tool) to read off its coordinates, or tick **Mark key points** to label where curves
   cross the axes, their turning points and where they meet

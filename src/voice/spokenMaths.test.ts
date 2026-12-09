@@ -84,3 +84,18 @@ describe('dictated lines', () => {
     expect(sentenceToLatex('x squared minus four equals zero so x equals two')).toBe('x^{2} - 4 = 0\\text{ so }x = 2');
   });
 });
+
+describe('more ways of saying maths', () => {
+  it.each([
+    ['4 thirds pi r cubed', '\\frac{4}{3}\\pi r^{3}'],
+    ['x plus 1 all squared', '(x + 1)^{2}'],
+    ['minus b plus or minus root b squared minus 4ac all over 2a', '\\frac{-b \\pm \\sqrt{b^{2} - 4ac}}{2a}'],
+    ['sin of 30 degrees', '\\sin 30^{\\circ}'],
+    ['two fifths of 20', '\\frac{2}{5} \\times 20'],
+    ['5 percent of 200', '5\\% \\times 200'],
+    ['the limit as x tends to 0 of sin x over x', '\\lim_{x \\to 0} \\frac{\\sin x}{x}'],
+    ['sum from r equals 1 to n of r', '\\sum_{r=1}^{n} r'],
+    ['x to the half', 'x^{\\frac{1}{2}}'],
+    ['one and a half', '1\\frac{1}{2}'],
+  ])('%s', (said, tex) => expect(speechToLatex(said)).toBe(tex));
+});
